@@ -64,7 +64,7 @@ export default function CategoryStoryBar() {
                       <Sparkles className="size-6" />
                     </div>
                   ) : (
-                    <div className="relative size-full">
+                    <div className="relative size-full overflow-hidden rounded-xl bg-white">
                       <Image
                         src={c.image}
                         alt={c.name}

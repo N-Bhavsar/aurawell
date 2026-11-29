@@ -46,7 +46,7 @@ export default function AboutPage() {
           </div>
 
           <div className="relative pb-4 sm:pb-0">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl sm:rounded-[2rem] shadow-card">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-2xl sm:rounded-[2rem] shadow-card">
               <Image
                 src="/images/banners/all-gummies.webp"
                 alt="The full range of Aaurawell gummies"
@@ -84,7 +84,7 @@ export default function AboutPage() {
         <div className="container-page relative grid items-center gap-8 sm:gap-10 lg:grid-cols-2">
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {["/images/products/gut-comfort-gummy-lifestyle.webp", "/images/products/pms-care-gummy-lifestyle.webp"].map((src, i) => (
-              <div key={src} className={`relative aspect-[3/4] overflow-hidden rounded-2xl sm:rounded-3xl ${i ? "mt-6 sm:mt-10 bg-peach" : "bg-sage"}`}>
+              <div key={src} className={`relative aspect-[5/6] overflow-hidden rounded-2xl sm:rounded-3xl ${i ? "mt-6 sm:mt-10 bg-peach" : "bg-sage"}`}>
                 <Image src={src} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
               </div>
             ))}

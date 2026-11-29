@@ -58,13 +58,13 @@ export default function ProductTabs({ product }) {
                 </div>
               )}
             </div>
-            <div className="relative aspect-[4/3] sm:aspect-[5/4] lg:aspect-[4/5] overflow-hidden rounded-2xl sm:rounded-[2rem] shadow-card">
+            <div className="relative mx-auto w-full max-w-md aspect-[5/6] overflow-hidden rounded-2xl bg-white sm:rounded-[2rem] shadow-card lg:max-w-none">
               <Image
                 src={product.gallery[1] ?? product.image}
                 alt={`${product.name} lifestyle photo`}
                 fill
                 sizes="(min-width: 1024px) 45vw, 100vw"
-                className="object-cover"
+                className="object-contain"
               />
             </div>
           </div>

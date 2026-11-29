@@ -56,38 +56,40 @@ export default function HeroSection() {
     <section id="home" className="relative isolate bg-cream">
       {/* ── Mobile Phones (Flipkart & Amazon Mobile Hero Banner) ── */}
       <div className="md:hidden px-3 pt-2.5 pb-1">
-        <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-[#0e432a] via-forest to-forest-dark text-white p-4 shadow-card">
-          <div className="relative z-10 max-w-[62%]">
-            <span className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2 py-0.5 text-[9px] font-bold text-gold uppercase tracking-wider backdrop-blur-xs">
-              ★ 100% Veg Gummies
-            </span>
-            <h1 className="mt-2 text-xl font-bold leading-tight text-cream">
-              New Era of <span className="text-gold">Wellness</span>
-            </h1>
-            <p className="mt-1 text-[11px] text-white/80 line-clamp-2 leading-relaxed">
-              Targeted nutrition in delicious gelatin-free gummies.
-            </p>
-            <div className="mt-3.5 flex items-center gap-2">
-              <Link
-                href="/shop"
-                className="inline-flex items-center gap-1 rounded-full bg-gold px-3.5 py-1.5 text-xs font-bold text-forest shadow-xs active:scale-95 transition"
-              >
-                Shop Now <ArrowRight className="size-3" />
-              </Link>
-              <span className="text-[10px] text-white/75 font-medium">Up to 30% Off</span>
+        <div className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-[#0e432a] via-forest to-forest-dark text-white p-3.5 sm:p-5 shadow-card">
+          <div className="flex items-center justify-between gap-3 sm:gap-5">
+            <div className="relative z-10 min-w-0 flex-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-gold/20 px-2 py-0.5 text-[9px] font-bold text-gold uppercase tracking-wider backdrop-blur-xs">
+                ★ 100% Veg Gummies
+              </span>
+              <h1 className="mt-2 text-lg min-[360px]:text-xl sm:text-2xl font-bold leading-tight text-cream">
+                New Era of <span className="text-gold">Wellness</span>
+              </h1>
+              <p className="mt-1 text-[11px] sm:text-xs text-white/80 line-clamp-2 leading-relaxed">
+                Targeted nutrition in delicious gelatin-free gummies.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                <Link
+                  href="/shop"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-3.5 py-1.5 text-xs font-bold text-forest shadow-xs active:scale-95 transition"
+                >
+                  Shop Now <ArrowRight className="size-3" />
+                </Link>
+                <span className="text-[10px] text-white/80 font-medium whitespace-nowrap">Up to 30% Off</span>
+              </div>
             </div>
-          </div>
 
-          {/* Right Product Image */}
-          <div className="absolute right-0 -bottom-2 top-0 w-[42%] flex items-center justify-end pointer-events-none">
-            <Image
-              src="/images/banners/hero-background-mobile.webp"
-              alt="Aaurawell Gummies"
-              width={360}
-              height={400}
-              priority
-              className="h-full w-auto object-contain object-right-bottom drop-shadow-xl"
-            />
+            {/* Right Product Image */}
+            <div className="relative w-[42%] max-w-[172px] shrink-0 aspect-square overflow-hidden rounded-xl border border-gold/30 bg-cream shadow-card">
+              <Image
+                src="/images/banners/hero-background-mobile.webp"
+                alt="Aaurawell wellness gummies collection"
+                fill
+                priority
+                sizes="(min-width: 640px) 172px, 42vw"
+                className="object-cover"
+              />
+            </div>
           </div>
         </div>
 
@@ -119,8 +121,8 @@ export default function HeroSection() {
         <Image
           src="/images/banners/hero-background.webp"
           alt="Aaurawell Daily Nutra Gummy jar with fresh fruit and leaves"
-          width={1967}
-          height={799}
+          width={1920}
+          height={778}
           priority
           unoptimized
           sizes="(min-width: 1024px) 0vw, (min-width: 768px) 100vw, 0vw"
@@ -132,8 +134,8 @@ export default function HeroSection() {
       <Image
         src="/images/banners/hero-background.webp"
         alt="Aaurawell Daily Nutra Gummy jar with fresh fruit and leaves"
-        width={1967}
-        height={799}
+        width={1920}
+        height={778}
         priority
         unoptimized
         sizes="(min-width: 1024px) 100vw, 0vw"

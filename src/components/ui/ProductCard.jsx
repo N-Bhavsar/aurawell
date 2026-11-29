@@ -16,7 +16,7 @@ export default function ProductCard({ product, variant = "shop" }) {
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line/80 bg-white shadow-2xs transition-all duration-300 hover:shadow-card hover:border-forest/20 sm:rounded-3xl"
     >
       {/* Product Image Area */}
-      <Link href={href} className={cn("relative block aspect-[4/5] overflow-hidden", theme?.bg || "bg-cream/40")}>
+      <Link href={href} className="relative block aspect-[4/5] overflow-hidden border-b border-line/40 bg-white">
         {/* Top Badges: Discount on Left, FSSAI Veg Symbol on Right (Flipkart India standard) */}
         <div className="absolute top-2 inset-x-2 z-10 flex items-center justify-between pointer-events-none sm:top-3 sm:inset-x-3">
           {discount > 0 ? (
@@ -39,7 +39,7 @@ export default function ProductCard({ product, variant = "shop" }) {
           alt={`${name} — bottle of ${count} gummies`}
           fill
           sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 50vw"
-          className="object-contain p-3 transition-transform duration-500 group-hover:scale-105 sm:p-5"
+          className="object-contain px-2 pt-7 pb-2 transition-transform duration-500 group-hover:scale-105 sm:px-4 sm:pt-8 sm:pb-3"
         />
       </Link>
 

@@ -20,12 +20,12 @@ export default function BrandStorySection() {
             <Image
               src="/images/banners/all-gummies.webp"
               alt="The full range of Aaurawell gummies"
-              width={1967}
-              height={799}
+              width={1024}
+              height={683}
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="h-auto w-full lg:absolute lg:inset-0 lg:h-full lg:object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent" aria-hidden />
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/55 via-ink/10 to-transparent" aria-hidden />
             <p className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 font-script text-3xl leading-[0.9] text-white drop-shadow sm:text-5xl">
               A Healthier,
               <br />

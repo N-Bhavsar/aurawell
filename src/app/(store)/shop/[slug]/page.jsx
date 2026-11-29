@@ -135,7 +135,7 @@ export default async function ProductPage({ params }) {
           <div className="grid gap-6 lg:grid-cols-2 lg:gap-14">
             <ProductGallery product={product} />
 
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               <h1 className="text-xl sm:text-4xl lg:text-5xl font-bold leading-tight text-forest">{product.name}</h1>
               <p className="mt-1 text-xs sm:text-sm text-muted">{[product.subtitle, product.tagline].filter(Boolean).join(" · ")}</p>
 

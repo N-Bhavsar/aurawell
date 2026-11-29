@@ -10,7 +10,7 @@ export default function ProductGallery({ product }) {
   const images = product.gallery.map((src, i) => ({
     src,
     alt: i === 0 ? `${product.name} — front of bottle` : `${product.name} — image ${i + 1}`,
-    fit: i === 0 ? "object-contain" : "object-cover",
+    fit: i === 0 ? "object-contain p-2 sm:p-4" : "object-contain",
   }));
   const [active, setActive] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
@@ -63,7 +63,7 @@ export default function ProductGallery({ product }) {
   }, [fullscreen, close, step]);
 
   return (
-    <div className="flex flex-col-reverse gap-3 sm:gap-4 sm:flex-row">
+    <div className="flex min-w-0 flex-col-reverse gap-3 sm:gap-4 sm:flex-row">
       {/* Thumbnails row */}
       <ul className="no-scrollbar flex gap-2 overflow-x-auto py-1 sm:flex-col sm:overflow-visible">
         {images.map((img, i) => (
@@ -86,10 +86,7 @@ export default function ProductGallery({ product }) {
 
       {/* Main Image viewer with swipe gestures */}
       <div
-        className={cn(
-          "group relative aspect-square flex-1 overflow-hidden rounded-2xl sm:rounded-[2rem] border border-line shadow-card select-none",
-          product.theme.bg
-        )}
+        className="group relative aspect-square flex-1 overflow-hidden rounded-2xl sm:rounded-[2rem] border border-line bg-white shadow-card select-none"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -134,23 +131,25 @@ export default function ProductGallery({ product }) {
         {/* Mobile pagination dots with thumb-friendly tap targets */}
         {images.length > 1 && (
           <>
-            <div className="absolute bottom-2.5 inset-x-0 flex justify-center gap-0.5 sm:hidden">
-              {images.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Go to slide ${i + 1}`}
-                  onClick={() => setActive(i)}
-                  className="flex items-center justify-center p-1.5 active:scale-95"
-                >
-                  <span
-                    className={cn(
-                      "h-1.5 rounded-full transition-all duration-300",
-                      active === i ? "w-5 bg-forest shadow-xs" : "w-1.5 bg-forest/35"
-                    )}
-                  />
-                </button>
-              ))}
+            <div className="pointer-events-none absolute bottom-2.5 inset-x-0 flex justify-center sm:hidden">
+              <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-white/85 px-2 py-0.5 shadow-2xs backdrop-blur-xs">
+                {images.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Go to slide ${i + 1}`}
+                    onClick={() => setActive(i)}
+                    className="flex items-center justify-center p-1 active:scale-95"
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 rounded-full transition-all duration-300",
+                        active === i ? "w-5 bg-forest shadow-xs" : "w-1.5 bg-forest/35"
+                      )}
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Flipkart-style 1/4 slide counter */}
