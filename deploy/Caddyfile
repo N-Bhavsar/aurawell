@@ -1,0 +1,55 @@
+# Caddy v2 reverse proxy configuration for Aurawell on AWS EC2.
+#
+# 1. Replace YOUR_SUBDOMAIN.duckdns.org below with your actual domain
+#    (e.g. aurawell-store.duckdns.org).
+# 2. Copy to /etc/caddy/Caddyfile on your EC2 instance:
+#      sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+#      sudo caddy validate --config /etc/caddy/Caddyfile
+#      sudo systemctl reload caddy
+#
+# Caddy automatically provisions and renews free Let's Encrypt HTTPS
+# certificates and redirects HTTP (:80) to HTTPS (:443).
+
+YOUR_SUBDOMAIN.duckdns.org {
+	encode zstd gzip
+
+	# Product image uploads allow up to 2 MB plus multipart form overhead.
+	request_body {
+		max_size 5MB
+	}
+
+	reverse_proxy 127.0.0.1:3000 {
+		# Overwrite client-supplied forwarding headers so rate limiting in
+		# src/lib/server/http.js (getClientIp) cannot be spoofed.
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+# --- Optional: later, if you buy a custom domain with a separate admin host ---
+# 1. Point both yourdomain.com and admin.yourdomain.com DNS A records to your EC2 IP.
+# 2. In .env: remove APP_MODE=store, set ADMIN_HOSTS=admin.yourdomain.com,
+#    ADMIN_APP_URL=https://admin.yourdomain.com, and ADMIN_PATH=off.
+# 3. Replace the block above with:
+#
+# yourdomain.com, www.yourdomain.com {
+# 	encode zstd gzip
+# 	request_body {
+# 		max_size 5MB
+# 	}
+# 	reverse_proxy 127.0.0.1:3000 {
+# 		header_up X-Forwarded-For {remote_host}
+# 		header_up X-Real-IP {remote_host}
+# 	}
+# }
+#
+# admin.yourdomain.com {
+# 	encode zstd gzip
+# 	request_body {
+# 		max_size 5MB
+# 	}
+# 	reverse_proxy 127.0.0.1:3000 {
+# 		header_up X-Forwarded-For {remote_host}
+# 		header_up X-Real-IP {remote_host}
+# 	}
+# }
