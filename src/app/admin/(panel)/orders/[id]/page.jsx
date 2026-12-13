@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download, FileText } from "lucide-react";
 import { getAdminOrder } from "@/lib/server/admin-orders";
 import { getAdminBase } from "@/lib/server/admin-base";
+import { env } from "@/lib/server/env";
 import { idSchema, ORDER_TRANSITIONS } from "@/lib/server/validation";
+import { calculateOrderGstBreakdown } from "@/lib/gst";
 import { formatPaise } from "@/lib/pricing-rules";
 import OrderActions from "@/components/admin/OrderActions";
-import { AdminPageHeader, Card, StatusBadge, dateTime } from "@/components/admin/ui";
+import { AdminPageHeader, Card, StatusBadge, adminButton, dateTime } from "@/components/admin/ui";
 
 export const metadata = { title: "Order Details" };
 
@@ -26,6 +28,7 @@ export default async function AdminOrderPage({ params }) {
   if (!parsed.success) notFound();
   const order = await getAdminOrder(parsed.data);
   if (!order) notFound();
+  const gst = calculateOrderGstBreakdown(order, env.business);
 
   return (
     <>
@@ -34,11 +37,17 @@ export default async function AdminOrderPage({ params }) {
       </Link>
       <AdminPageHeader
         title={`Order ${order.orderNumber}`}
-        description={`Placed ${dateTime.format(order.createdAt)}`}
+        description={`Placed ${dateTime.format(order.createdAt)} · Invoice ${gst.invoiceNumber}`}
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.paymentStatus} />
             <StatusBadge status={order.orderStatus} />
+            <a href={`/api/admin/orders/${order.id}/shipping-bill`} download className={adminButton.primary}>
+              <Download className="size-4" aria-hidden /> Download Shipping Bill
+            </a>
+            <a href={`/api/admin/orders/${order.id}/invoice`} download className={adminButton.outline}>
+              <FileText className="size-4" aria-hidden /> GST Invoice
+            </a>
           </div>
         }
       />
@@ -119,6 +128,34 @@ export default async function AdminOrderPage({ params }) {
               <Row label="Stock deducted">{order.stockDeducted ? "Yes" : "No"}</Row>
               <Row label="Emails"><StatusBadge status={order.emailStatus} /></Row>
             </dl>
+          </Card>
+
+          <Card>
+            <h2 className="text-xl">GST &amp; Billing</h2>
+            <dl className="mt-3">
+              <Row label="Invoice No">{gst.invoiceNumber}</Row>
+              <Row label="Seller GSTIN">{gst.seller.gstin}</Row>
+              <Row label="Place of supply">{gst.placeOfSupply}</Row>
+              <Row label="Supply type">{gst.supplyType}</Row>
+              <Row label="Taxable value">{formatPaise(gst.totalTaxablePaise)}</Row>
+              {gst.isIntraState ? (
+                <>
+                  <Row label={`CGST (${gst.seller.defaultGstRate / 2}%)`}>{formatPaise(gst.totalCgstPaise)}</Row>
+                  <Row label={`SGST (${gst.seller.defaultGstRate / 2}%)`}>{formatPaise(gst.totalSgstPaise)}</Row>
+                </>
+              ) : (
+                <Row label={`IGST (${gst.seller.defaultGstRate}%)`}>{formatPaise(gst.totalIgstPaise)}</Row>
+              )}
+              <Row label="Total GST">{formatPaise(gst.totalTaxPaise)}</Row>
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={`/api/admin/orders/${order.id}/shipping-bill`} download className={adminButton.primary}>
+                <Download className="size-4" aria-hidden /> Shipping Bill
+              </a>
+              <a href={`/api/admin/orders/${order.id}/invoice`} download className={adminButton.outline}>
+                <FileText className="size-4" aria-hidden /> Tax Invoice
+              </a>
+            </div>
           </Card>
         </div>
       </div>

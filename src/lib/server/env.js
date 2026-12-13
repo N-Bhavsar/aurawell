@@ -45,6 +45,16 @@ export const env = {
       adminEmail: process.env.ADMIN_NOTIFICATION_EMAIL,
     };
   },
+  get business() {
+    return {
+      legalName: process.env.BUSINESS_LEGAL_NAME || "Aaurawell Nutra",
+      gstin: process.env.BUSINESS_GSTIN || "24ACQFA1226Q1Z3",
+      address: process.env.BUSINESS_ADDRESS || "Ahmedabad, Gujarat, India",
+      state: process.env.BUSINESS_STATE || "Gujarat",
+      defaultHsn: process.env.BUSINESS_DEFAULT_HSN || "21069099",
+      defaultGstRate: Number(process.env.BUSINESS_GST_RATE || 18),
+    };
+  },
 };
 
 /** Which integrations are configured — booleans only, safe to show in the admin settings page. */

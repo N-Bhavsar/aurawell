@@ -30,6 +30,7 @@ const securityHeaders = [
 const nextConfig = {
   // The admin dev server (npm run dev:admin) uses its own build folder so both can run at once.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  serverExternalPackages: ["pdfkit"],
   poweredByHeader: false,
   images: {
     formats: ["image/avif", "image/webp"],

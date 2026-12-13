@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { listAdminOrders, parseOrderFilters } from "@/lib/server/admin-orders";
 import { getAdminBase } from "@/lib/server/admin-base";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/server/validation";
@@ -55,7 +55,8 @@ export default async function AdminOrdersPage({ searchParams }) {
                   <th className="px-3 py-3 font-medium">Date</th>
                   <th className="px-3 py-3 font-medium">Payment</th>
                   <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 text-right font-medium">Total</th>
+                  <th className="px-3 py-3 text-right font-medium">Total</th>
+                  <th className="px-5 py-3 text-right font-medium">Bill</th>
                 </tr>
               </thead>
               <tbody>
@@ -72,7 +73,17 @@ export default async function AdminOrdersPage({ searchParams }) {
                     <td className="px-3 py-3 text-xs text-muted">{dateTime.format(o.createdAt)}</td>
                     <td className="px-3 py-3"><StatusBadge status={o.paymentStatus} /></td>
                     <td className="px-3 py-3"><StatusBadge status={o.orderStatus} /></td>
-                    <td className="px-5 py-3 text-right font-medium">{formatPaise(o.totalAmount)}</td>
+                    <td className="px-3 py-3 text-right font-medium">{formatPaise(o.totalAmount)}</td>
+                    <td className="px-5 py-3 text-right">
+                      <a
+                        href={`/api/admin/orders/${o.id}/shipping-bill`}
+                        download
+                        title={`Download shipping bill for ${o.orderNumber}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-forest transition-colors hover:border-forest hover:bg-sage"
+                      >
+                        <Download className="size-3.5" aria-hidden /> Shipping Bill
+                      </a>
+                    </td>
                   </tr>
                 ))}
               </tbody>
