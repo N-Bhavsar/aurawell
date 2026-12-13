@@ -63,6 +63,4 @@ Every newsletter email includes:
 
 Order confirmation emails are transactional and are not affected by unsubscribing.
 
-**Admin:** **Subscribers** shows confirmed, pending and unsubscribed counts, lets you search, and deletes a subscriber permanently (for data-deletion requests).
-
 Without SMTP configured, sign-ups are saved as `PENDING` but no confirmation email is sent, so nobody becomes `ACTIVE`.
