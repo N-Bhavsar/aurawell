@@ -184,12 +184,22 @@ describe("Aurawell API", { skip }, () => {
       product = res.data.product;
     });
 
-    test("inactive products cannot be checked out", async () => {
+    test("inactive products cannot be checked out and can be reactivated via status PATCH", async () => {
       const inactive = await createProduct({ isActive: false });
       const res = await api("/api/checkout/validate", { method: "POST", body: { items: [{ productId: inactive.id, quantity: 1 }] } });
       assert.equal(res.status, 409);
       assert.equal(res.data.problems[0].reason, "unavailable");
       assert.equal((await api(`/api/products/${inactive.slug}`)).status, 404);
+
+      const activated = await api(`/api/admin/products/${inactive.id}`, {
+        method: "PATCH",
+        body: { isActive: true },
+        cookie: session.cookie,
+        csrf: session.csrf,
+      });
+      assert.equal(activated.status, 200);
+      assert.equal(activated.data.product.isActive, true);
+      assert.equal((await api(`/api/products/${inactive.slug}`)).status, 200);
     });
   });
 

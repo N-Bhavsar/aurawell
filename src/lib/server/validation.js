@@ -156,6 +156,14 @@ export const productSchema = z
     path: ["compareAtPrice"],
   });
 
+export const productStatusSchema = z
+  .object({
+    isActive: z.boolean().optional(),
+    isFeatured: z.boolean().optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update");
+
 export const ORDER_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
 export const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "REFUNDED"];
 export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED"];

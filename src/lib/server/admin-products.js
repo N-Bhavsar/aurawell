@@ -9,6 +9,8 @@ import { logger } from "./logger.js";
 export function revalidateStorefront(slugs = []) {
   revalidatePath("/");
   revalidatePath("/shop");
+  revalidatePath("/admin/products");
+  revalidatePath("/products");
   for (const slug of slugs) if (slug) revalidatePath(`/shop/${slug}`);
 }
 

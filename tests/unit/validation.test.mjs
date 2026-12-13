@@ -7,6 +7,7 @@ import {
   imagePathSchema,
   orderUpdateSchema,
   productSchema,
+  productStatusSchema,
   reviewSubmitSchema,
   reviewUpdateSchema,
 } from "../../src/lib/server/validation.js";
@@ -131,6 +132,14 @@ describe("product validation", () => {
 
   test("rejects unknown fields", () => {
     assert.equal(productSchema.safeParse(product({ isAdmin: true })).success, false);
+  });
+
+  test("productStatusSchema validates status-only toggles", () => {
+    assert.deepEqual(productStatusSchema.parse({ isActive: true }), { isActive: true });
+    assert.deepEqual(productStatusSchema.parse({ isActive: false, isFeatured: false }), { isActive: false, isFeatured: false });
+    assert.equal(productStatusSchema.safeParse({}).success, false);
+    assert.equal(productStatusSchema.safeParse({ isActive: "true" }).success, false);
+    assert.equal(productStatusSchema.safeParse({ isActive: true, price: 1 }).success, false);
   });
 });
 

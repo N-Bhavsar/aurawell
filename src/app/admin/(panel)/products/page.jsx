@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import { prisma } from "@/lib/server/db";
 import { getAdminBase } from "@/lib/server/admin-base";
 import { formatPaise } from "@/lib/pricing-rules";
+import ProductActions from "@/components/admin/ProductActions";
 import { AdminPageHeader, Card, StatusBadge, adminButton } from "@/components/admin/ui";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Products" };
 
 export default async function AdminProductsPage() {
@@ -70,7 +72,10 @@ export default async function AdminProductsPage() {
                     </td>
                     <td className="px-3 py-3 text-muted">{p.sortOrder}</td>
                     <td className="px-5 py-3 text-right">
-                      <Link href={`${base}/products/${p.id}/edit`} className="text-forest hover:underline">Edit</Link>
+                      <div className="inline-flex items-center gap-3">
+                        <ProductActions productId={p.id} name={p.name} isActive={p.isActive} />
+                        <Link href={`${base}/products/${p.id}/edit`} className="text-forest hover:underline">Edit</Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/server/db";
 import { toAdminProduct } from "@/lib/server/admin-products";
 import { idSchema } from "@/lib/server/validation";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Edit Product" };
 
 export default async function EditProductPage({ params }) {

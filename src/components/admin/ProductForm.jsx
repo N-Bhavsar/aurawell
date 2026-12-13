@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import { Check, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { Card, adminButton } from "@/components/admin/ui";
 import FormField, { inputClass } from "@/components/ui/FormField";
@@ -89,7 +89,7 @@ export default function ProductForm({ product, hasOrders = false }) {
           subtitle: product.subtitle ?? "",
           tagline: product.tagline ?? "",
           flavour: product.flavour ?? "",
-          scriptLines: [...product.scriptLines, "", "", ""].slice(0, 3),
+          scriptLines: [...(product.scriptLines ?? []), "", "", ""].slice(0, 3),
         }
       : empty
   );
@@ -122,22 +122,22 @@ export default function ProductForm({ product, hasOrders = false }) {
     set(key, form[key].map((row, i) => (i === index ? (typeof patch === "object" && patch !== null ? { ...row, ...patch } : patch) : row)));
   const listRemove = (key, index) => set(key, form[key].filter((_, i) => i !== index));
 
-  const save = async (e) => {
-    e.preventDefault();
+  const submitProduct = async (overrides = {}, successText = "Product saved.") => {
     setSaving(true);
     setErrors({});
     setMessage(null);
+    const next = { ...form, ...overrides };
     const payload = {
-      ...Object.fromEntries(Object.keys(empty).map((k) => [k, form[k]])),
-      compareAtPrice: form.compareAtPrice === "" ? null : form.compareAtPrice,
-      sku: form.sku.trim() ? form.sku.trim().toUpperCase() : null,
-      heroImage: form.heroImage || null,
-      storageInfo: form.storageInfo || null,
-      subtitle: form.subtitle || null,
-      tagline: form.tagline || null,
-      flavour: form.flavour || null,
-      scriptLines: form.scriptLines.map((l) => l.trim()).filter(Boolean),
-      galleryImages: form.galleryImages.filter(Boolean),
+      ...Object.fromEntries(Object.keys(empty).map((k) => [k, next[k]])),
+      compareAtPrice: next.compareAtPrice === "" ? null : next.compareAtPrice,
+      sku: next.sku.trim() ? next.sku.trim().toUpperCase() : null,
+      heroImage: next.heroImage || null,
+      storageInfo: next.storageInfo || null,
+      subtitle: next.subtitle || null,
+      tagline: next.tagline || null,
+      flavour: next.flavour || null,
+      scriptLines: next.scriptLines.map((l) => l.trim()).filter(Boolean),
+      galleryImages: next.galleryImages.filter(Boolean),
     };
     try {
       const { product: saved } = await adminFetch(isNew ? "/api/admin/products" : `/api/admin/products/${product.id}`, {
@@ -147,7 +147,13 @@ export default function ProductForm({ product, hasOrders = false }) {
       if (isNew) {
         router.replace(adminUrl(`/products/${saved.id}/edit`));
       } else {
-        setMessage({ tone: "success", text: "Product saved." });
+        setForm((f) => ({
+          ...f,
+          isActive: saved.isActive,
+          isFeatured: saved.isFeatured,
+          sku: saved.sku ?? "",
+        }));
+        setMessage({ tone: "success", text: successText });
         router.refresh();
       }
     } catch (err) {
@@ -158,6 +164,13 @@ export default function ProductForm({ product, hasOrders = false }) {
       setSaving(false);
     }
   };
+
+  const save = (e) => {
+    e.preventDefault();
+    return submitProduct();
+  };
+
+  const activate = () => submitProduct({ isActive: true }, "Product activated and saved.");
 
   const remove = async () => {
     const question = hasOrders
@@ -282,7 +295,7 @@ export default function ProductForm({ product, hasOrders = false }) {
                 ["isFeatured", "Featured", "Highlight this product"],
               ].map(([key, label, note]) => (
                 <label key={key} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3">
-                  <input type="checkbox" checked={form[key]} onChange={(e) => set(key, e.target.checked)} className="mt-1 accent-forest" />
+                  <input type="checkbox" checked={Boolean(form[key])} onChange={(e) => set(key, e.target.checked)} className="mt-1 accent-forest" />
                   <span>
                     <span className="block text-sm font-medium">{label}</span>
                     <span className="text-xs text-muted">{note}</span>
@@ -375,9 +388,18 @@ export default function ProductForm({ product, hasOrders = false }) {
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-cream/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:px-8">
         {!isNew ? (
-          <button type="button" onClick={remove} className={adminButton.danger}>
-            <Trash2 className="size-4" aria-hidden /> {hasOrders ? "Deactivate" : "Delete"}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            {(!hasOrders || form.isActive) && (
+              <button type="button" onClick={remove} disabled={saving || uploading} className={adminButton.danger}>
+                <Trash2 className="size-4" aria-hidden /> {hasOrders ? "Deactivate" : "Delete"}
+              </button>
+            )}
+            {!form.isActive && (
+              <button type="button" onClick={activate} disabled={saving || uploading} className={cn(adminButton.outline, "border-forest/40 text-forest hover:bg-sage")}>
+                <Check className="size-4" aria-hidden /> Activate
+              </button>
+            )}
+          </div>
         ) : (
           <span />
         )}

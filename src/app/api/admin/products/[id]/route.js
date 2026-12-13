@@ -1,10 +1,28 @@
 import { handler, json, assertSameOrigin, readJson, HttpError } from "@/lib/server/http";
 import { requireAdminApi } from "@/lib/server/auth";
-import { idSchema, productSchema } from "@/lib/server/validation";
+import { idSchema, productSchema, productStatusSchema } from "@/lib/server/validation";
 import { prisma } from "@/lib/server/db";
 import { deleteProduct, toAdminProduct, updateProduct } from "@/lib/server/admin-products";
 
 export const dynamic = "force-dynamic";
+
+const STATUS_KEYS = new Set(["isActive", "isFeatured"]);
+const patchProductSchema = {
+  parse(body) {
+    const isStatusOnly =
+      body &&
+      typeof body === "object" &&
+      !Array.isArray(body) &&
+      Object.keys(body).length > 0 &&
+      Object.keys(body).every((k) => STATUS_KEYS.has(k));
+    if (isStatusOnly) {
+      const parsed = productStatusSchema.parse(body);
+      if (parsed.isActive === false) parsed.isFeatured = false;
+      return parsed;
+    }
+    return productSchema.parse(body);
+  },
+};
 
 async function productId(params) {
   const parsed = idSchema.safeParse((await params).id);
@@ -19,12 +37,12 @@ export const GET = handler("GET /api/admin/products/[id]", async (request, { par
   return json({ product: toAdminProduct(product) });
 });
 
-// The edit form always sends the full product, so PATCH validates with the complete schema.
+// Accepts either the full product payload from the edit form or a status-only toggle (isActive/isFeatured).
 export const PATCH = handler("PATCH /api/admin/products/[id]", async (request, { params }) => {
   assertSameOrigin(request);
   await requireAdminApi(request);
   const id = await productId(params);
-  const data = await readJson(request, productSchema, 128 * 1024);
+  const data = await readJson(request, patchProductSchema, 128 * 1024);
   const product = await updateProduct(id, data);
   return json({ product: toAdminProduct(product) });
 });
