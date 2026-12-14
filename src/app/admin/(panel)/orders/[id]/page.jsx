@@ -80,7 +80,11 @@ export default async function AdminOrderPage({ params }) {
             </ul>
             <dl className="mt-4 border-t border-line pt-3">
               <Row label="Subtotal">{formatPaise(order.subtotal)}</Row>
-              {order.discountAmount > 0 && <Row label="Discount">−{formatPaise(order.discountAmount)}</Row>}
+              {order.discountAmount > 0 && (
+                <Row label={order.couponCode ? `Discount (${order.couponCode})` : "Discount"}>
+                  −{formatPaise(order.discountAmount)}
+                </Row>
+              )}
               <Row label="Shipping">{order.shippingAmount ? formatPaise(order.shippingAmount) : "Free"}</Row>
               {order.taxAmount > 0 && <Row label="Tax">{formatPaise(order.taxAmount)}</Row>}
               <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold">

@@ -52,6 +52,18 @@ export const cartLineSchema = z
   })
   .strict();
 
+export const couponCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .min(3, "Use at least 3 characters")
+  .max(32, "Max 32 characters")
+  .regex(/^[A-Z0-9_-]+$/, "Use only letters, numbers, hyphens or underscores");
+
+export const optionalCouponCodeSchema = z
+  .union([couponCodeSchema, z.literal("").transform(() => undefined), z.null().transform(() => undefined)])
+  .optional();
+
 export const checkoutSchema = z
   .object({
     customer: customerSchema,
@@ -61,6 +73,7 @@ export const checkoutSchema = z
       .max(MAX_ITEMS_PER_ORDER)
       .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, "Duplicate products in cart"),
     checkoutKey: z.string().uuid(),
+    couponCode: optionalCouponCodeSchema,
   })
   .strict();
 
@@ -204,6 +217,45 @@ export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1).max(200),
     newPassword: passwordSchema,
+  })
+  .strict();
+
+const optionalRupeesZero = z
+  .union([
+    z.literal("").transform(() => 0),
+    z.null().transform(() => 0),
+    z.coerce
+      .number()
+      .finite()
+      .min(0, "Cannot be negative")
+      .max(1000000)
+      .refine((v) => Number.isInteger(Math.round(v * 100)) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "Max 2 decimal places")
+      .transform((v) => Math.round(v * 100)),
+  ])
+  .optional()
+  .default(0);
+
+export const couponSchema = z
+  .object({
+    code: couponCodeSchema,
+    description: z.union([safeText(0, 160), z.null()]).optional().transform((v) => v || null),
+    discountPercent: z.coerce.number().int("Must be a whole number").min(1, "Minimum 1%").max(99, "Maximum 99%"),
+    minOrderAmount: optionalRupeesZero,
+    maxUses: z
+      .union([z.literal("").transform(() => null), z.null(), z.coerce.number().int("Must be a whole number").min(1, "Must be at least 1").max(1000000)])
+      .optional()
+      .transform((v) => v ?? null),
+    expiresAt: z
+      .union([z.literal("").transform(() => null), z.null(), z.coerce.date()])
+      .optional()
+      .transform((v) => v ?? null),
+    isActive: z.boolean().default(true),
+  })
+  .strict();
+
+export const couponStatusSchema = z
+  .object({
+    isActive: z.boolean(),
   })
   .strict();
 

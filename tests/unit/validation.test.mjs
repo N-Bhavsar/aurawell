@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   canTransitionOrder,
   checkoutSchema,
+  couponCodeSchema,
+  couponSchema,
+  couponStatusSchema,
   customerSchema,
   imagePathSchema,
   orderUpdateSchema,
@@ -218,5 +221,40 @@ describe("order status rules", () => {
   test("admin cannot set arbitrary payment statuses", () => {
     assert.equal(orderUpdateSchema.safeParse({ paymentStatus: "PAID" }).success, false);
     assert.equal(orderUpdateSchema.safeParse({ paymentStatus: "REFUNDED" }).success, true);
+  });
+});
+
+describe("coupon validation", () => {
+  test("normalizes valid coupon codes and rejects invalid ones", () => {
+    assert.equal(couponCodeSchema.parse(" aura10 "), "AURA10");
+    assert.equal(couponCodeSchema.safeParse("AB").success, false);
+    assert.equal(couponCodeSchema.safeParse("SAVE 10").success, false);
+    assert.equal(couponCodeSchema.safeParse("<script>").success, false);
+  });
+
+  test("validates admin coupon payload and converts minOrderAmount to paise", () => {
+    const parsed = couponSchema.parse({
+      code: "welcome10",
+      description: "10% off total bill",
+      discountPercent: 10,
+      minOrderAmount: 499,
+      maxUses: 100,
+      isActive: true,
+    });
+    assert.equal(parsed.code, "WELCOME10");
+    assert.equal(parsed.discountPercent, 10);
+    assert.equal(parsed.minOrderAmount, 49900);
+    assert.equal(parsed.maxUses, 100);
+
+    assert.equal(couponSchema.safeParse({ code: "TEST10", discountPercent: 0 }).success, false);
+    assert.equal(couponSchema.safeParse({ code: "TEST10", discountPercent: 100 }).success, false);
+    assert.equal(couponSchema.safeParse({ code: "TEST10", discountPercent: 10, extra: 1 }).success, false);
+    assert.equal(couponStatusSchema.parse({ isActive: false }).isActive, false);
+  });
+
+  test("checkoutSchema accepts optional couponCode", () => {
+    assert.equal(checkoutSchema.parse(checkout({ couponCode: "save10" })).couponCode, "SAVE10");
+    assert.equal(checkoutSchema.parse(checkout({ couponCode: "" })).couponCode, undefined);
+    assert.equal(checkoutSchema.safeParse(checkout({ couponCode: "bad code!" })).success, false);
   });
 });

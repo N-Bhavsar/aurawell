@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronDown, Lock, ShieldCheck, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
+import CouponBox from "@/components/cart/CouponBox";
 import OrderSummary from "@/components/cart/OrderSummary";
 import FormField from "@/components/ui/FormField";
 import Button from "@/components/ui/Button";
@@ -51,7 +52,7 @@ function loadRazorpay() {
 const cartLines = (items) => items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
 
 export default function CheckoutFlow() {
-  const { items, ready, clearCart, syncWithServer, removeItem, updateQuantity, total: cartTotal } = useCart();
+  const { items, ready, clearCart, syncWithServer, removeItem, updateQuantity, total: cartTotal, coupon, applyCoupon, removeCoupon } = useCart();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [customer, setCustomer] = useState(emptyCustomer);
@@ -120,21 +121,64 @@ export default function CheckoutFlow() {
     await fetchQuote(1);
   };
 
-  const fetchQuote = async (nextStep) => {
+  const fetchQuote = async (nextStep, couponCode = coupon?.code) => {
     setBusy(true);
     setAlert(null);
     try {
-      const data = await apiFetch("/api/checkout/validate", { method: "POST", body: { items: cartLines(items) } });
+      const data = await apiFetch("/api/checkout/validate", {
+        method: "POST",
+        body: { items: cartLines(items), ...(couponCode ? { couponCode } : {}) },
+      });
       setQuote(data);
       syncWithServer(data.lines);
       checkoutKey.current = crypto.randomUUID(); // new idempotency key for this priced cart
       goTo(nextStep);
     } catch (err) {
+      if (err.status === 400 && couponCode) {
+        removeCoupon();
+        try {
+          const fallback = await apiFetch("/api/checkout/validate", {
+            method: "POST",
+            body: { items: cartLines(items) },
+          });
+          setQuote(fallback);
+          syncWithServer(fallback.lines);
+          checkoutKey.current = crypto.randomUUID();
+          setStep(nextStep);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          setAlert({ tone: "error", text: `Coupon ${couponCode} was removed: ${err.message}` });
+          return;
+        } catch {}
+      }
       if (err.status === 409) handleProblems(err);
       else setAlert({ tone: "error", text: err.message });
     } finally {
       setBusy(false);
     }
+  };
+
+  const applyCheckoutCoupon = async (code) => {
+    const data = await apiFetch("/api/checkout/validate", {
+      method: "POST",
+      body: { items: cartLines(items), couponCode: code },
+    });
+    setQuote(data);
+    syncWithServer(data.lines);
+    applyCoupon(data.coupon);
+    checkoutKey.current = crypto.randomUUID();
+    setAlert(null);
+  };
+
+  const removeCheckoutCoupon = async () => {
+    const data = await apiFetch("/api/checkout/validate", {
+      method: "POST",
+      body: { items: cartLines(items) },
+    });
+    setQuote(data);
+    syncWithServer(data.lines);
+    removeCoupon();
+    checkoutKey.current = crypto.randomUUID();
+    setAlert(null);
   };
 
   // Step 3: create the order on the server, open Razorpay, then verify on the server.
@@ -151,6 +195,7 @@ export default function CheckoutFlow() {
           customer: { ...customer, addressLine2: customer.addressLine2 || undefined },
           items: cartLines(items),
           checkoutKey: checkoutKey.current,
+          ...(quote?.coupon?.code ? { couponCode: quote.coupon.code } : {}),
         },
       });
 
@@ -208,7 +253,12 @@ export default function CheckoutFlow() {
     } catch (err) {
       setBusy(false);
       if (err.status === 409 && err.data?.problems) handleProblems(err);
-      else setAlert({ tone: "error", text: err.message });
+      else if (err.status === 400 && quote?.coupon?.code) {
+        const badCode = quote.coupon.code;
+        removeCoupon();
+        await fetchQuote(1, null).catch(() => {});
+        setAlert({ tone: "error", text: `Coupon ${badCode} could not be applied: ${err.message}` });
+      } else setAlert({ tone: "error", text: err.message });
     }
   };
 
@@ -240,7 +290,7 @@ export default function CheckoutFlow() {
 
         {mobileSummaryOpen && (
           <div className="border-t border-line bg-cream/20 p-4">
-            <OrderSummary showItems quote={step > 0 ? quote : null} />
+            <OrderSummary showItems showCoupon={step === 0} quote={step > 0 ? quote : null} />
           </div>
         )}
       </div>
@@ -329,6 +379,12 @@ export default function CheckoutFlow() {
                 </li>
               ))}
             </ul>
+            <CouponBox
+              appliedCoupon={quote.coupon}
+              onApply={applyCheckoutCoupon}
+              onRemove={removeCheckoutCoupon}
+              disabled={busy}
+            />
             <div className="mt-5 rounded-2xl bg-cream p-4 text-xs sm:text-sm text-muted">
               <div className="flex items-center justify-between">
                 <p className="font-semibold text-ink">Delivering to</p>
@@ -366,6 +422,11 @@ export default function CheckoutFlow() {
                 <div>
                   <p className="text-[11px] uppercase tracking-wider text-muted font-medium">Amount Payable</p>
                   <p className="mt-0.5 font-serif text-2xl font-semibold text-forest">{formatPaise(quote.totalAmount)}</p>
+                  {quote.discountAmount > 0 && (
+                    <p className="mt-1 text-xs font-medium text-leaf">
+                      Coupon {quote.coupon?.code} applied · Saving {formatPaise(quote.discountAmount)}
+                    </p>
+                  )}
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-3 py-1 text-xs font-semibold text-forest">
                   <ShieldCheck className="size-4" aria-hidden /> Secure Checkout
@@ -413,7 +474,7 @@ export default function CheckoutFlow() {
       </div>
 
       <div className="lg:sticky lg:top-28 lg:h-fit">
-        <OrderSummary showItems quote={step > 0 ? quote : null} />
+        <OrderSummary showItems showCoupon={step === 0} quote={step > 0 ? quote : null} />
       </div>
     </div>
   );

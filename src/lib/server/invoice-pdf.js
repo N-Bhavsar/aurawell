@@ -258,7 +258,8 @@ function drawGstSummaryAndFooter(doc, gst, startY, { compact = false } = {}) {
     .fillColor(COLORS.muted)
     .text("Note: All product and shipping prices are inclusive of applicable GST.", PAGE.margin, y + 38, { width: leftW });
   if (gst.discountPaise > 0) {
-    doc.text(`Discount applied: ${formatRs(gst.discountPaise)}`, PAGE.margin, y + 50, { width: leftW });
+    const label = gst.couponCode ? `Discount applied (${gst.couponCode})` : "Discount applied";
+    doc.text(`${label}: ${formatRs(gst.discountPaise)}`, PAGE.margin, y + 50, { width: leftW });
   }
 
   // Right: Tax & Grand Total Breakdown box

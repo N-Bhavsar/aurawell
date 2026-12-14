@@ -89,6 +89,24 @@ export default function TrackOrderForm() {
               </li>
             ))}
           </ul>
+          {order.discountAmount > 0 && (
+            <div className="mt-3 space-y-1.5 border-t border-line pt-3 text-xs sm:text-sm">
+              <p className="flex justify-between text-muted">
+                <span>Subtotal</span>
+                <span>{formatPaise(order.subtotal)}</span>
+              </p>
+              {order.shippingAmount > 0 && (
+                <p className="flex justify-between text-muted">
+                  <span>Shipping</span>
+                  <span>{formatPaise(order.shippingAmount)}</span>
+                </p>
+              )}
+              <p className="flex justify-between font-medium text-leaf">
+                <span>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</span>
+                <span>−{formatPaise(order.discountAmount)}</span>
+              </p>
+            </div>
+          )}
           <p className="mt-4 flex justify-between border-t border-line pt-3 text-sm font-semibold">
             <span>Total</span>
             <span className="font-serif text-lg text-forest font-bold">{formatPaise(order.totalAmount)}</span>

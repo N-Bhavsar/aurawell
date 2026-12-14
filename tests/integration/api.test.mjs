@@ -18,7 +18,7 @@ const skip = configured ? false : "Set DATABASE_URL and ADMIN_SESSION_SECRET in 
 const prisma = configured ? new PrismaClient() : null;
 const RUN = crypto.randomBytes(4).toString("hex");
 const ADMIN = { email: `it-admin-${RUN}@example.com`, password: `Test-Password-${RUN}-A1` };
-const created = { productIds: [], orderIds: [], adminId: null };
+const created = { productIds: [], orderIds: [], couponIds: [], adminId: null };
 
 async function api(path, { method = "GET", body, cookie, csrf, origin, headers = {} } = {}) {
   const base = path.startsWith("/api/admin") ? ADMIN_BASE : BASE;
@@ -88,6 +88,7 @@ describe("Aurawell API", { skip }, () => {
   after(async () => {
     if (!prisma) return;
     await prisma.order.deleteMany({ where: { id: { in: created.orderIds } } });
+    await prisma.coupon.deleteMany({ where: { id: { in: created.couponIds } } });
     await prisma.review.deleteMany({ where: { productId: { in: created.productIds } } });
     await prisma.orderItem.deleteMany({ where: { productId: { in: created.productIds } } });
     await prisma.product.deleteMany({ where: { id: { in: created.productIds } } });
@@ -253,6 +254,35 @@ describe("Aurawell API", { skip }, () => {
     test("rejects requests without a same-site Origin", async () => {
       const res = await api("/api/checkout/validate", { method: "POST", body: { items: [] }, origin: null });
       assert.equal(res.status, 403);
+    });
+  });
+
+  describe("coupons", () => {
+    test("admin creates a 10% coupon, customer validates and applies it at checkout", async () => {
+      const code = `IT10_${RUN.toUpperCase()}`;
+      const createdRes = await api("/api/admin/coupons", {
+        method: "POST",
+        body: { code, discountPercent: 10, minOrderAmount: 0, isActive: true },
+        cookie: session.cookie,
+        csrf: session.csrf,
+      });
+      assert.equal(createdRes.status, 201, JSON.stringify(createdRes.data));
+      created.couponIds.push(createdRes.data.coupon.id);
+
+      const p = await createProduct({ price: 599 });
+      const validate = await api("/api/coupons/validate", {
+        method: "POST",
+        body: { code: code.toLowerCase(), items: [{ productId: p.id, quantity: 1 }] },
+      });
+      assert.equal(validate.status, 200);
+      assert.equal(validate.data.discountAmount, 5990);
+      assert.equal(validate.data.totalAmount, 53910);
+
+      const bad = await api("/api/coupons/validate", {
+        method: "POST",
+        body: { code: "NOPE999", items: [{ productId: p.id, quantity: 1 }] },
+      });
+      assert.equal(bad.status, 400);
     });
   });
 

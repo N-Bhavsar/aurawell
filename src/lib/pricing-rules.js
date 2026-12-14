@@ -12,16 +12,29 @@ export function calculateShipping(subtotal) {
 }
 
 /**
+ * Calculates coupon discount in paise against the total bill (subtotal + shipping).
+ * @param {number} billBeforeDiscount
+ * @param {{ discountPercent?: number } | null | undefined} coupon
+ */
+export function calculateCouponDiscount(billBeforeDiscount, coupon) {
+  const pct = Number(coupon?.discountPercent) || 0;
+  if (billBeforeDiscount <= 0 || pct <= 0) return 0;
+  return Math.min(billBeforeDiscount, Math.round((billBeforeDiscount * pct) / 100));
+}
+
+/**
  * Calculates order totals from server-trusted unit prices.
  * Prices on the storefront are inclusive of GST, so taxAmount is 0 and is kept for reporting.
  * @param {{ unitPrice: number, quantity: number }[]} lines
+ * @param {{ discountPercent?: number } | null} [coupon]
  */
-export function calculateTotals(lines) {
+export function calculateTotals(lines, coupon = null) {
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  const discountAmount = 0;
   const shippingAmount = calculateShipping(subtotal);
+  const billBeforeDiscount = subtotal + shippingAmount;
+  const discountAmount = calculateCouponDiscount(billBeforeDiscount, coupon);
   const taxAmount = 0;
-  const totalAmount = subtotal - discountAmount + shippingAmount + taxAmount;
+  const totalAmount = billBeforeDiscount - discountAmount + taxAmount;
   return { subtotal, discountAmount, shippingAmount, taxAmount, totalAmount };
 }
 

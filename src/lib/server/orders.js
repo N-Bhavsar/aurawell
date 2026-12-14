@@ -4,6 +4,7 @@ import { prisma } from "./db.js";
 import { HttpError } from "./http.js";
 import { getRazorpay } from "./razorpay.js";
 import { calculateTotals, CURRENCY } from "../pricing-rules.js";
+import { validateCouponForSubtotal } from "./coupons.js";
 import { sendOrderEmails } from "./email.js";
 import { logger } from "./logger.js";
 
@@ -54,10 +55,18 @@ async function priceCart(items) {
   return lines;
 }
 
-/** Validates the cart and returns server-calculated totals (used by the checkout review step). */
-export async function quoteCart(items) {
+/** Validates the cart and optional coupon and returns server-calculated totals (used by the checkout review step). */
+export async function quoteCart(items, couponCode) {
   const lines = await priceCart(items);
-  return { lines, ...calculateTotals(lines) };
+  const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  const coupon = couponCode ? await validateCouponForSubtotal(couponCode, subtotal) : null;
+  return {
+    lines,
+    ...calculateTotals(lines, coupon),
+    coupon: coupon
+      ? { code: coupon.code, discountPercent: coupon.discountPercent, minOrderAmount: coupon.minOrderAmount }
+      : null,
+  };
 }
 
 function publicCheckoutPayload(order) {
@@ -75,7 +84,7 @@ function publicCheckoutPayload(order) {
  * Creates (or, for a repeated request with the same checkoutKey, returns) a PENDING order
  * and its Razorpay order. Stock is validated here but only deducted after payment succeeds.
  */
-export async function createCheckout({ customer, items, checkoutKey }) {
+export async function createCheckout({ customer, items, checkoutKey, couponCode }) {
   const existing = await prisma.order.findUnique({ where: { checkoutKey } });
   if (existing) {
     // A repeated or retried checkout reuses the same Razorpay order while it is still payable.
@@ -85,7 +94,9 @@ export async function createCheckout({ customer, items, checkoutKey }) {
   }
 
   const lines = await priceCart(items);
-  const totals = calculateTotals(lines);
+  const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  const coupon = couponCode ? await validateCouponForSubtotal(couponCode, subtotal) : null;
+  const totals = calculateTotals(lines, coupon);
   if (totals.totalAmount < 100) throw new HttpError(400, "Order total is too low");
 
   let order = await prisma.order.create({
@@ -102,6 +113,8 @@ export async function createCheckout({ customer, items, checkoutKey }) {
       postalCode: customer.postalCode,
       country: customer.country,
       ...totals,
+      couponId: coupon?.id ?? null,
+      couponCode: coupon?.code ?? null,
       currency: CURRENCY,
       items: { create: lines },
     },
@@ -155,6 +168,13 @@ export async function markOrderPaid({ razorpayOrderId, razorpayPaymentId, razorp
     });
     if (claimed.count === 0) return { order: await tx.order.findUnique({ where: { id: order.id }, include: orderWithItems }), firstTime: false };
 
+    if (order.couponId) {
+      await tx.coupon.updateMany({
+        where: { id: order.couponId },
+        data: { usedCount: { increment: 1 } },
+      });
+    }
+
     // Deduct stock with a guard so it can never go negative.
     const shortages = [];
     for (const item of order.items) {
@@ -206,6 +226,7 @@ export function toPublicOrder(order) {
     subtotal: order.subtotal,
     shippingAmount: order.shippingAmount,
     discountAmount: order.discountAmount,
+    couponCode: order.couponCode ?? null,
     taxAmount: order.taxAmount,
     totalAmount: order.totalAmount,
     currency: order.currency,

@@ -177,4 +177,20 @@ describe("GST PDF generation", () => {
     assert.match(text, /Iron Glow Gummies/);
     assert.match(text, /IGST/);
   });
+
+  test("calculates GST and generates PDF accurately when a 10% coupon discount is applied", async () => {
+    const order = makeOrder({
+      subtotal: 59900,
+      discountAmount: 5990,
+      couponCode: "AURA10",
+      shippingAmount: 0,
+      totalAmount: 53910,
+    });
+    const gst = calculateOrderGstBreakdown(order);
+    assert.equal(gst.totalTaxablePaise + gst.totalTaxPaise, 53910);
+
+    const pdf = await generateTaxInvoicePdf(order);
+    const text = extractPdfText(pdf);
+    assert.match(text, /Discount applied \(AURA10\)/);
+  });
 });

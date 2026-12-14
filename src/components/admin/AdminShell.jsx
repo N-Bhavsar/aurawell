@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Menu, MessageSquareQuote, Package, Settings, ShoppingBag, Store, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, MessageSquareQuote, Package, Settings, ShoppingBag, Store, TicketPercent, X } from "lucide-react";
 import { LogoMark } from "@/components/ui/Logo";
 import { useAdmin } from "@/components/admin/AdminProvider";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ const nav = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/products", label: "Products", icon: Package },
   { href: "/orders", label: "Orders", icon: ShoppingBag },
+  { href: "/coupons", label: "Coupons", icon: TicketPercent },
   { href: "/reviews", label: "Reviews", icon: MessageSquareQuote },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

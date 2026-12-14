@@ -79,7 +79,7 @@ function gstItemsTable(order, gst) {
     </thead>
     <tbody>
       ${rows}
-      ${order.discountAmount ? summaryRow("Discount", `−${formatPaise(order.discountAmount)}`) : ""}
+      ${order.discountAmount ? summaryRow(order.couponCode ? `Discount (${escapeHtml(order.couponCode)})` : "Discount", `−${formatPaise(order.discountAmount)}`) : ""}
       ${summaryRow("Taxable Value", formatPaise(gst.totalTaxablePaise))}
       ${gst.isIntraState ? summaryRow(`CGST (${gst.seller.defaultGstRate / 2}%)`, formatPaise(gst.totalCgstPaise)) : ""}
       ${gst.isIntraState ? summaryRow(`SGST (${gst.seller.defaultGstRate / 2}%)`, formatPaise(gst.totalSgstPaise)) : ""}

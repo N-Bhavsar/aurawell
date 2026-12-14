@@ -3,16 +3,19 @@
 import Image from "next/image";
 import { Truck } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
+import CouponBox from "@/components/cart/CouponBox";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing-rules";
 import { formatPrice } from "@/lib/utils";
 
 /** Pass `quote` (server totals in paise) to show confirmed amounts instead of the cart estimate. */
-export default function OrderSummary({ showItems = false, quote, children }) {
+export default function OrderSummary({ showItems = false, showCoupon = false, quote, children }) {
   const cart = useCart();
   const items = quote
     ? quote.lines.map((l) => ({ key: l.productId, name: l.productName, image: l.productImage, quantity: l.quantity, lineTotal: l.totalPrice / 100 }))
     : cart.items.map((i) => ({ key: i.productId, name: i.name, image: i.image, quantity: i.quantity, lineTotal: i.price * i.quantity }));
   const subtotal = quote ? quote.subtotal / 100 : cart.subtotal;
+  const discount = quote ? (quote.discountAmount ?? 0) / 100 : cart.discount;
+  const couponCode = quote ? quote.coupon?.code : cart.coupon?.code;
   const shipping = quote ? quote.shippingAmount / 100 : cart.shipping;
   const total = quote ? quote.totalAmount / 100 : cart.total;
   const remaining = FREE_SHIPPING_THRESHOLD / 100 - subtotal;
@@ -47,11 +50,19 @@ export default function OrderSummary({ showItems = false, quote, children }) {
           <dt className="text-muted">Shipping</dt>
           <dd className={shipping === 0 ? "font-semibold text-leaf" : "font-medium"}>{shipping === 0 ? "Free" : formatPrice(shipping)}</dd>
         </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-leaf">
+            <dt>Discount{couponCode ? ` (${couponCode})` : ""}</dt>
+            <dd className="font-semibold">−{formatPrice(discount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between border-t border-line pt-3 sm:pt-4 text-sm sm:text-base font-semibold">
           <dt>Total</dt>
           <dd className="font-serif text-xl sm:text-2xl text-forest">{formatPrice(total)}</dd>
         </div>
       </dl>
+
+      {showCoupon && <CouponBox />}
 
       {!quote && subtotal > 0 && (
         <p className="mt-2.5 text-[11px] sm:text-xs text-muted">Final prices are confirmed at checkout.</p>

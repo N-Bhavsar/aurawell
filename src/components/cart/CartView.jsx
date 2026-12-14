@@ -151,7 +151,7 @@ export default function CartView() {
       </div>
 
       <div className="lg:sticky lg:top-28 lg:h-fit">
-        <OrderSummary>
+        <OrderSummary showCoupon>
           <Button href="/checkout" className="mt-5 sm:mt-6 w-full py-3.5 text-sm font-semibold shadow-card">
             Proceed to Checkout <ArrowRight className="size-4" aria-hidden />
           </Button>

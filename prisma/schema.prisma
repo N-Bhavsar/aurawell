@@ -146,6 +146,10 @@ model Order {
   totalAmount    Int
   currency       String @default("INR")
 
+  couponId   String?
+  coupon     Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode String? // snapshotted code so order history stays intact if coupon is edited/deleted
+
   paymentStatus PaymentStatus @default(PENDING)
   orderStatus   OrderStatus   @default(PENDING)
 
@@ -228,4 +232,22 @@ model Subscriber {
   updatedAt         DateTime         @updatedAt
 
   @@index([status])
+}
+
+model Coupon {
+  id              String    @id @default(cuid())
+  code            String    @unique // Stored uppercase, e.g. "AURA10"
+  description     String?
+  discountPercent Int       @default(10) // 1..99% off total bill
+  minOrderAmount  Int       @default(0) // paise (compared against subtotal)
+  maxUses         Int? // null = unlimited
+  usedCount       Int       @default(0)
+  isActive        Boolean   @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  orders Order[]
+
+  @@index([isActive])
 }

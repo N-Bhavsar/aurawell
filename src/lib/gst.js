@@ -195,6 +195,10 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
   });
 
   const shippingAmount = Math.max(0, order.shippingAmount || 0);
+  const shippingDiscount = remainingDiscount > 0 && shippingAmount > 0 ? Math.min(remainingDiscount, shippingAmount) : 0;
+  remainingDiscount -= shippingDiscount;
+  const netShipping = Math.max(0, shippingAmount - shippingDiscount);
+  const shippingTax = shippingAmount > 0 ? splitInclusiveGst(netShipping, seller.defaultGstRate, isIntraState) : null;
   const shippingLine =
     shippingAmount > 0
       ? {
@@ -204,9 +208,9 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
           hsn: seller.shippingSac,
           quantity: 1,
           unitPricePaise: shippingAmount,
-          discountPaise: 0,
-          unitTaxablePaise: splitInclusiveGst(shippingAmount, seller.defaultGstRate, isIntraState).taxablePaise,
-          ...splitInclusiveGst(shippingAmount, seller.defaultGstRate, isIntraState),
+          discountPaise: shippingDiscount,
+          unitTaxablePaise: shippingTax.taxablePaise,
+          ...shippingTax,
         }
       : null;
 
@@ -231,6 +235,7 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
     allLines: allTaxedLines,
     subtotalPaise: order.subtotal ?? itemsGrossSum,
     discountPaise: discountTotal,
+    couponCode: order.couponCode || null,
     shippingPaise: shippingAmount,
     totalTaxablePaise,
     totalCgstPaise,

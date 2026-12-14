@@ -2,7 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { verifyPaymentSignature, verifyWebhookSignature, safeEqualString } from "../../src/lib/server/signatures.js";
-import { calculateTotals, calculateShipping, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from "../../src/lib/pricing-rules.js";
+import { calculateTotals, calculateCouponDiscount, calculateShipping, FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from "../../src/lib/pricing-rules.js";
 import { rateLimit } from "../../src/lib/server/rate-limit.js";
 import { detectImageType, validateImageUpload, MAX_UPLOAD_BYTES } from "../../src/lib/server/upload-validation.js";
 
@@ -67,6 +67,31 @@ describe("server-side pricing", () => {
     assert.equal(calculateShipping(FREE_SHIPPING_THRESHOLD), 0);
     assert.equal(calculateShipping(0), 0);
     assert.equal(calculateTotals([{ unitPrice: 30000, quantity: 1 }]).totalAmount, 30000 + SHIPPING_FEE);
+  });
+
+  test("applies percentage coupon discount off the total bill", () => {
+    // Subtotal 59900 -> free shipping (0) -> 10% off 59900 = 5990 -> total 53910
+    const freeShip = calculateTotals([{ unitPrice: 59900, quantity: 1 }], { discountPercent: 10 });
+    assert.deepEqual(freeShip, {
+      subtotal: 59900,
+      discountAmount: 5990,
+      shippingAmount: 0,
+      taxAmount: 0,
+      totalAmount: 53910,
+    });
+
+    // Subtotal 49900 + shipping 4900 = 54800 -> 10% off 54800 = 5480 -> total 49320
+    const withShip = calculateTotals([{ unitPrice: 49900, quantity: 1 }], { discountPercent: 10 });
+    assert.deepEqual(withShip, {
+      subtotal: 49900,
+      discountAmount: 5480,
+      shippingAmount: 4900,
+      taxAmount: 0,
+      totalAmount: 49320,
+    });
+
+    assert.equal(calculateCouponDiscount(0, { discountPercent: 10 }), 0);
+    assert.equal(calculateCouponDiscount(10000, { discountPercent: 150 }), 10000);
   });
 });
 
