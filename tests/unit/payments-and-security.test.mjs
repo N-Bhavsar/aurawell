@@ -64,32 +64,34 @@ describe("server-side pricing", () => {
   });
 
   test("adds shipping below the free-shipping threshold and 5% GST on taxable bill", () => {
+    assert.equal(FREE_SHIPPING_THRESHOLD, 69900);
+    assert.equal(SHIPPING_FEE, 9900);
     assert.equal(calculateShipping(FREE_SHIPPING_THRESHOLD - 1), SHIPPING_FEE);
     assert.equal(calculateShipping(FREE_SHIPPING_THRESHOLD), 0);
     assert.equal(calculateShipping(0), 0);
-    assert.equal(calculateGst(30000 + SHIPPING_FEE), 1745);
-    assert.equal(calculateTotals([{ unitPrice: 30000, quantity: 1 }]).totalAmount, 30000 + SHIPPING_FEE + 1745);
+    assert.equal(calculateGst(30000 + SHIPPING_FEE), 1995);
+    assert.equal(calculateTotals([{ unitPrice: 30000, quantity: 1 }]).totalAmount, 30000 + SHIPPING_FEE + 1995);
   });
 
   test("applies percentage coupon discount off the total bill before 5% GST", () => {
-    // Subtotal 59900 -> free shipping (0) -> 10% off 59900 = 5990 -> taxable 53910 -> 5% GST = 2696 -> total 56606
-    const freeShip = calculateTotals([{ unitPrice: 59900, quantity: 1 }], { discountPercent: 10 });
+    // Subtotal 69900 -> free shipping (0) -> 10% off 69900 = 6990 -> taxable 62910 -> 5% GST = 3146 -> total 66056
+    const freeShip = calculateTotals([{ unitPrice: 69900, quantity: 1 }], { discountPercent: 10 });
     assert.deepEqual(freeShip, {
-      subtotal: 59900,
-      discountAmount: 5990,
+      subtotal: 69900,
+      discountAmount: 6990,
       shippingAmount: 0,
-      taxAmount: 2696,
-      totalAmount: 56606,
+      taxAmount: 3146,
+      totalAmount: 66056,
     });
 
-    // Subtotal 49900 + shipping 4900 = 54800 -> 10% off 54800 = 5480 -> taxable 49320 -> 5% GST = 2466 -> total 51786
+    // Subtotal 49900 + shipping 9900 = 59800 -> 10% off 59800 = 5980 -> taxable 53820 -> 5% GST = 2691 -> total 56511
     const withShip = calculateTotals([{ unitPrice: 49900, quantity: 1 }], { discountPercent: 10 });
     assert.deepEqual(withShip, {
       subtotal: 49900,
-      discountAmount: 5480,
-      shippingAmount: 4900,
-      taxAmount: 2466,
-      totalAmount: 51786,
+      discountAmount: 5980,
+      shippingAmount: 9900,
+      taxAmount: 2691,
+      totalAmount: 56511,
     });
 
     assert.equal(calculateCouponDiscount(0, { discountPercent: 10 }), 0);

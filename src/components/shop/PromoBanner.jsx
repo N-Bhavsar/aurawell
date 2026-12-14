@@ -4,7 +4,7 @@ import Link from "next/link";
 import Botanical from "@/components/ui/Botanical";
 
 const PERKS = [
-  { icon: Truck, label: "Free shipping over ₹599" },
+  { icon: Truck, label: "Free shipping over ₹699" },
   { icon: Leaf, label: "Gelatin free" },
   { icon: Sparkles, label: "No artificial colours" },
 ];

@@ -5,7 +5,7 @@ export const policies = {
     updated: "September 2026",
     sections: [
       { heading: "Delivery areas", body: "We currently ship across India to all serviceable PIN codes." },
-      { heading: "Shipping charges", body: "Shipping is free on all orders above ₹599. A flat shipping fee of ₹49 applies to smaller orders." },
+      { heading: "Shipping charges", body: "Shipping is free on all orders above ₹699. A flat shipping fee of ₹99 applies to smaller orders." },
       { heading: "Processing time", body: "Orders are usually processed within 1–2 business days. Orders placed on Sundays or public holidays are processed on the next business day." },
       { heading: "Delivery time", body: "Standard delivery typically takes 4–7 business days depending on your location." },
       { heading: "Order tracking", body: "Once your order is dispatched, you will receive tracking details on your registered email and mobile number." },

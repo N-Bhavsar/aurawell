@@ -12,6 +12,7 @@ import Botanical from "@/components/ui/Botanical";
 import ProductReviews from "@/components/product/ProductReviews";
 import StickyProductBar from "@/components/product/StickyProductBar";
 import { getProductBySlug, getProductReviews, getProducts } from "@/lib/catalog";
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from "@/lib/pricing-rules";
 import { cn, formatPrice } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -181,7 +182,11 @@ export default async function ProductPage({ params }) {
                 {/* Delivery Assurance */}
                 <div className="mt-2.5 flex items-center justify-between border-t border-line/60 pt-2 text-xs">
                   <span className="flex items-center gap-1 text-forest font-medium">
-                    <span className="text-leaf font-bold">⚡ Free Delivery</span> on this order
+                    {product.price >= FREE_SHIPPING_THRESHOLD / 100 ? (
+                      <><span className="text-leaf font-bold">⚡ Free Delivery</span> on this order</>
+                    ) : (
+                      <><span className="text-leaf font-bold">⚡ Free Delivery</span> above {formatPrice(FREE_SHIPPING_THRESHOLD / 100)} ({formatPrice(SHIPPING_FEE / 100)} shipping below)</>
+                    )}
                   </span>
                   <span className="text-[11px] text-muted">Dispatches in 24h</span>
                 </div>

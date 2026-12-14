@@ -96,7 +96,7 @@ export default function HeroSection() {
         {/* Amazon-style quick benefits strip */}
         <div className="no-scrollbar mt-2.5 flex items-center gap-2 overflow-x-auto py-0.5 text-[10px] text-muted">
           <span className="shrink-0 flex items-center gap-1 rounded-full border border-line/80 bg-white px-2.5 py-1 shadow-2xs font-medium text-ink">
-            <span className="text-leaf">⚡</span> Free Delivery &gt; ₹599
+            <span className="text-leaf">⚡</span> Free Delivery &gt; ₹699
           </span>
           <span className="shrink-0 flex items-center gap-1 rounded-full border border-line/80 bg-white px-2.5 py-1 shadow-2xs font-medium text-ink">
             <span className="text-leaf">🌱</span> 100% Veg &amp; Gelatin Free

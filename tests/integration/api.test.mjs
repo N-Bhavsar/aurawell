@@ -270,15 +270,15 @@ describe("Aurawell API", { skip }, () => {
       assert.equal(createdRes.status, 201, JSON.stringify(createdRes.data));
       created.couponIds.push(createdRes.data.coupon.id);
 
-      const p = await createProduct({ price: 599 });
+      const p = await createProduct({ price: 699 });
       const validate = await api("/api/coupons/validate", {
         method: "POST",
         body: { code: code.toLowerCase(), items: [{ productId: p.id, quantity: 1 }] },
       });
       assert.equal(validate.status, 200);
-      assert.equal(validate.data.discountAmount, 5990);
-      assert.equal(validate.data.taxAmount, 2696);
-      assert.equal(validate.data.totalAmount, 56606);
+      assert.equal(validate.data.discountAmount, 6990);
+      assert.equal(validate.data.taxAmount, 3146);
+      assert.equal(validate.data.totalAmount, 66056);
 
       const bad = await api("/api/coupons/validate", {
         method: "POST",
@@ -424,7 +424,7 @@ async function createProduct(overrides = {}) {
 
 async function createPendingOrder(product, quantity) {
   const subtotal = product.price * quantity;
-  const shipping = subtotal >= 59900 ? 0 : 4900;
+  const shipping = subtotal >= 69900 ? 0 : 9900;
   const tax = Math.round(((subtotal + shipping) * 5) / 100);
   const order = await prisma.order.create({
     data: {

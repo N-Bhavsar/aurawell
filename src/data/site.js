@@ -9,7 +9,7 @@ export const navLinks = [
 ];
 
 export const announcements = [
-  "Free Shipping on Orders Above ₹599",
+  "Free Shipping on Orders Above ₹699",
   "100% Secure Payments",
   "Trusted Wellness Brand",
 ];

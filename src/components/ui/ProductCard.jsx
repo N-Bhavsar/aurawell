@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing-rules";
 import { cn, formatPrice } from "@/lib/utils";
 
 /** Flipkart & Amazon standard product card with FSSAI veg mark, rating pill, and pricing */
@@ -86,7 +87,12 @@ export default function ProductCard({ product, variant = "shop" }) {
 
           {/* Delivery & Stock tag */}
           <p className="mt-1 text-[10px] font-medium text-muted truncate">
-            <span className="text-leaf font-semibold">⚡ Free Delivery</span> · {count} Gummies
+            {price >= FREE_SHIPPING_THRESHOLD / 100 ? (
+              <span className="text-leaf font-semibold">⚡ Free Delivery</span>
+            ) : (
+              <span className="text-forest font-semibold">Free Delivery &gt; {formatPrice(FREE_SHIPPING_THRESHOLD / 100)}</span>
+            )}{" "}
+            · {count} Gummies
           </p>
 
           {/* Add to Cart CTA */}

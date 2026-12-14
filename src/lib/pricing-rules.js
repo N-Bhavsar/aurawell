@@ -2,8 +2,8 @@
 // All amounts are in paise.
 
 export const CURRENCY = "INR";
-export const FREE_SHIPPING_THRESHOLD = 59900; // ₹599
-export const SHIPPING_FEE = 4900; // ₹49
+export const FREE_SHIPPING_THRESHOLD = 69900; // ₹699
+export const SHIPPING_FEE = 9900; // ₹99
 export const GST_RATE_PERCENT = 5; // 5% GST added on the bill
 export const MAX_QUANTITY_PER_ITEM = 10;
 export const MAX_ITEMS_PER_ORDER = 20;

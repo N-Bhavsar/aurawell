@@ -27,6 +27,6 @@ export const faqs = [
   { q: "How should I store the gummies?", a: "Store in a cool, dry place below 25°C, away from direct sunlight." },
   {
     q: "Where can I buy Aaurawell products?",
-    a: "You can buy all Aaurawell gummies right here on our website. Shipping is free on orders above ₹599.",
+    a: "You can buy all Aaurawell gummies right here on our website. Shipping is free on orders above ₹699.",
   },
 ];
