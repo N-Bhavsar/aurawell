@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, IndianRupee, MousePointerClick, Pencil, Percent, ShoppingBag } from "lucide-react";
+import { ArrowLeft, IndianRupee, MousePointerClick, Pencil, Percent, ShoppingBag } from "lucide-react";
 import { getAdminAffiliate } from "@/lib/server/admin-affiliates";
-import { getAdminBase, getStoreUrl } from "@/lib/server/admin-base";
+import { getAdminBase } from "@/lib/server/admin-base";
+import { env } from "@/lib/server/env";
 import { idSchema } from "@/lib/server/validation";
-import { buildAffiliateDirectUrl, buildAffiliateShortUrl, formatConversionRate } from "@/lib/affiliates";
+import { buildAffiliateDirectUrl, formatConversionRate } from "@/lib/affiliates";
 import { formatPaise } from "@/lib/pricing-rules";
 import CopyAffiliateButton from "@/components/admin/CopyAffiliateButton";
 import { AdminPageHeader, Card, StatusBadge, adminButton, dateTime } from "@/components/admin/ui";
@@ -13,14 +14,14 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Affiliate Link Details" };
 
 export default async function AdminAffiliateDetailPage({ params }) {
-  const [base, storeUrl] = await Promise.all([getAdminBase(), getStoreUrl()]);
+  const base = await getAdminBase();
   const parsed = idSchema.safeParse((await params).id);
   if (!parsed.success) notFound();
 
   const affiliate = await getAdminAffiliate(parsed.data);
   if (!affiliate) notFound();
 
-  const shortUrl = buildAffiliateShortUrl(storeUrl, affiliate.code);
+  const storeUrl = env.appUrl;
   const directUrl = buildAffiliateDirectUrl(storeUrl, affiliate.code, affiliate.destinationPath);
 
   const stats = [
@@ -53,24 +54,13 @@ export default async function AdminAffiliateDetailPage({ params }) {
       />
 
       <Card className="mb-6 space-y-4">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-cream/40 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Short Tracking Link (Recommended)</p>
-              <CopyAffiliateButton url={shortUrl} label="Copy" />
-            </div>
-            <p className="mt-2 break-all font-mono text-sm text-forest">{shortUrl}</p>
-            <p className="mt-1 text-xs text-muted">Tracks click, saves attribution cookie for 30 days, and redirects to {affiliate.destinationPath}.</p>
+        <div className="rounded-2xl border border-line bg-cream/40 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">Direct Query Link</p>
+            <CopyAffiliateButton url={directUrl} label="Copy" />
           </div>
-
-          <div className="rounded-2xl border border-line bg-cream/40 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Direct Query Link</p>
-              <CopyAffiliateButton url={directUrl} label="Copy" />
-            </div>
-            <p className="mt-2 break-all font-mono text-sm text-ink">{directUrl}</p>
-            <p className="mt-1 text-xs text-muted">Works on any page of the store with <code>?ref={affiliate.code}</code>.</p>
-          </div>
+          <p className="mt-2 break-all font-mono text-sm text-ink">{directUrl}</p>
+          <p className="mt-1 text-xs text-muted">Works on any page of the store with <code>?ref={affiliate.code}</code>.</p>
         </div>
         {affiliate.notes && (
           <p className="text-sm text-muted">
@@ -97,14 +87,9 @@ export default async function AdminAffiliateDetailPage({ params }) {
       </ul>
 
       <Card className="p-0 sm:p-0">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div>
-            <h2 className="text-xl">Orders from this link</h2>
-            <p className="text-xs text-muted">Showing latest {affiliate.orders.length} order{affiliate.orders.length === 1 ? "" : "s"}</p>
-          </div>
-          <a href={shortUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-xs font-medium text-forest hover:underline">
-            Test link <ExternalLink className="size-3.5" aria-hidden />
-          </a>
+        <div className="border-b border-line px-5 py-4">
+          <h2 className="text-xl">Orders from this link</h2>
+          <p className="text-xs text-muted">Showing latest {affiliate.orders.length} order{affiliate.orders.length === 1 ? "" : "s"}</p>
         </div>
 
         {affiliate.orders.length === 0 ? (
