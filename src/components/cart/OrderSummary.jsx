@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Truck } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import CouponBox from "@/components/cart/CouponBox";
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/pricing-rules";
+import { FREE_SHIPPING_THRESHOLD, GST_RATE_PERCENT } from "@/lib/pricing-rules";
 import { formatPrice } from "@/lib/utils";
 
 /** Pass `quote` (server totals in paise) to show confirmed amounts instead of the cart estimate. */
@@ -17,6 +17,7 @@ export default function OrderSummary({ showItems = false, showCoupon = false, qu
   const discount = quote ? (quote.discountAmount ?? 0) / 100 : cart.discount;
   const couponCode = quote ? quote.coupon?.code : cart.coupon?.code;
   const shipping = quote ? quote.shippingAmount / 100 : cart.shipping;
+  const tax = quote ? (quote.taxAmount ?? 0) / 100 : cart.tax;
   const total = quote ? quote.totalAmount / 100 : cart.total;
   const remaining = FREE_SHIPPING_THRESHOLD / 100 - subtotal;
 
@@ -56,6 +57,10 @@ export default function OrderSummary({ showItems = false, showCoupon = false, qu
             <dd className="font-semibold">−{formatPrice(discount)}</dd>
           </div>
         )}
+        <div className="flex justify-between">
+          <dt className="text-muted">GST ({GST_RATE_PERCENT}%)</dt>
+          <dd className="font-medium">{formatPrice(tax)}</dd>
+        </div>
         <div className="flex justify-between border-t border-line pt-3 sm:pt-4 text-sm sm:text-base font-semibold">
           <dt>Total</dt>
           <dd className="font-serif text-xl sm:text-2xl text-forest">{formatPrice(total)}</dd>

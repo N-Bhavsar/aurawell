@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { calculateCouponDiscount, calculateShipping, MAX_QUANTITY_PER_ITEM } from "@/lib/pricing-rules";
+import { calculateCouponDiscount, calculateGst, calculateShipping, MAX_QUANTITY_PER_ITEM } from "@/lib/pricing-rules";
 import CartToast from "@/components/cart/CartToast";
 
 const CartContext = createContext(null);
@@ -114,7 +114,9 @@ export default function CartProvider({ children }) {
     const shippingPaise = calculateShipping(subtotalPaise);
     const meetsMinOrder = coupon && subtotalPaise >= (coupon.minOrderAmount || 0);
     const discountPaise = meetsMinOrder ? calculateCouponDiscount(subtotalPaise + shippingPaise, coupon) : 0;
-    const totalPaise = subtotalPaise + shippingPaise - discountPaise;
+    const taxablePaise = Math.max(0, subtotalPaise + shippingPaise - discountPaise);
+    const taxPaise = calculateGst(taxablePaise);
+    const totalPaise = taxablePaise + taxPaise;
     return {
       items,
       ready,
@@ -122,6 +124,7 @@ export default function CartProvider({ children }) {
       subtotal,
       shipping: shippingPaise / 100,
       discount: discountPaise / 100,
+      tax: taxPaise / 100,
       total: totalPaise / 100,
       coupon,
       couponMinNotMet: Boolean(coupon && !meetsMinOrder && subtotalPaise > 0),

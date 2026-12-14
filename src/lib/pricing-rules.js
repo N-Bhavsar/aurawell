@@ -4,6 +4,7 @@
 export const CURRENCY = "INR";
 export const FREE_SHIPPING_THRESHOLD = 59900; // ₹599
 export const SHIPPING_FEE = 4900; // ₹49
+export const GST_RATE_PERCENT = 5; // 5% GST added on the bill
 export const MAX_QUANTITY_PER_ITEM = 10;
 export const MAX_ITEMS_PER_ORDER = 20;
 
@@ -23,8 +24,18 @@ export function calculateCouponDiscount(billBeforeDiscount, coupon) {
 }
 
 /**
+ * Calculates GST in paise on the taxable bill (subtotal + shipping - discount).
+ * @param {number} taxableAmount
+ * @param {number} [ratePercent]
+ */
+export function calculateGst(taxableAmount, ratePercent = GST_RATE_PERCENT) {
+  if (taxableAmount <= 0 || ratePercent <= 0) return 0;
+  return Math.round((taxableAmount * ratePercent) / 100);
+}
+
+/**
  * Calculates order totals from server-trusted unit prices.
- * Prices on the storefront are inclusive of GST, so taxAmount is 0 and is kept for reporting.
+ * 5% GST is added on top of (subtotal + shippingAmount - discountAmount).
  * @param {{ unitPrice: number, quantity: number }[]} lines
  * @param {{ discountPercent?: number } | null} [coupon]
  */
@@ -33,8 +44,9 @@ export function calculateTotals(lines, coupon = null) {
   const shippingAmount = calculateShipping(subtotal);
   const billBeforeDiscount = subtotal + shippingAmount;
   const discountAmount = calculateCouponDiscount(billBeforeDiscount, coupon);
-  const taxAmount = 0;
-  const totalAmount = billBeforeDiscount - discountAmount + taxAmount;
+  const taxableAmount = Math.max(0, billBeforeDiscount - discountAmount);
+  const taxAmount = calculateGst(taxableAmount);
+  const totalAmount = taxableAmount + taxAmount;
   return { subtotal, discountAmount, shippingAmount, taxAmount, totalAmount };
 }
 

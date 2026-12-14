@@ -11,7 +11,7 @@ export const DEFAULT_SELLER = {
   phone: "+91 95756 69166",
   defaultHsn: "21069099", // Food preparations / nutraceutical gummies
   shippingSac: "996812", // Courier / delivery services
-  defaultGstRate: 18, // 18% GST (9% CGST + 9% SGST intra-state, 18% IGST inter-state)
+  defaultGstRate: 5, // 5% GST (2.5% CGST + 2.5% SGST intra-state, 5% IGST inter-state)
 };
 
 export const INDIAN_STATE_CODES = {
@@ -151,10 +151,61 @@ export function splitInclusiveGst(inclusivePaise, gstRatePercent, isIntraState) 
   };
 }
 
+function buildExclusiveGstLine(taxablePaise, totalTaxPaise, gstRatePercent, isIntraState) {
+  const taxable = Math.max(0, Math.round(Number(taxablePaise) || 0));
+  const tax = Math.max(0, Math.round(Number(totalTaxPaise) || 0));
+  const rate = Math.max(0, Number(gstRatePercent) || 0);
+
+  if (tax === 0 || rate === 0) {
+    return {
+      grossPaise: taxable,
+      taxablePaise: taxable,
+      gstRate: rate,
+      cgstRate: 0,
+      sgstRate: 0,
+      igstRate: 0,
+      cgstPaise: 0,
+      sgstPaise: 0,
+      igstPaise: 0,
+      totalTaxPaise: 0,
+    };
+  }
+
+  if (isIntraState) {
+    const cgstPaise = Math.floor(tax / 2);
+    const sgstPaise = tax - cgstPaise;
+    return {
+      grossPaise: taxable + tax,
+      taxablePaise: taxable,
+      gstRate: rate,
+      cgstRate: rate / 2,
+      sgstRate: rate / 2,
+      igstRate: 0,
+      cgstPaise,
+      sgstPaise,
+      igstPaise: 0,
+      totalTaxPaise: tax,
+    };
+  }
+
+  return {
+    grossPaise: taxable + tax,
+    taxablePaise: taxable,
+    gstRate: rate,
+    cgstRate: 0,
+    sgstRate: 0,
+    igstRate: rate,
+    cgstPaise: 0,
+    sgstPaise: 0,
+    igstPaise: tax,
+    totalTaxPaise: tax,
+  };
+}
+
 /**
- * Computes a complete GST breakdown for an order (inclusive of GST).
- * If discountAmount > 0, discounts are deducted proportionally across product lines so the
- * GST taxable value reflects the actual consideration received.
+ * Computes a complete GST breakdown for an order.
+ * - When `order.taxAmount > 0`, GST is treated as exclusive (added on top of subtotal + shipping - discount).
+ * - When `order.taxAmount === 0` (legacy orders), GST is split inclusively from `order.totalAmount`.
  */
 export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
   const seller = getSellerProfile(sellerOverrides);
@@ -166,9 +217,11 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
   const rawItems = Array.isArray(order.items) ? order.items : [];
   const itemsGrossSum = rawItems.reduce((sum, item) => sum + (item.totalPrice || 0), 0);
   const discountTotal = Math.max(0, order.discountAmount || 0);
+  const orderTaxPaise = Math.max(0, Math.round(Number(order.taxAmount) || 0));
+  const isGstInclusive = orderTaxPaise === 0;
 
   let remainingDiscount = Math.min(discountTotal, itemsGrossSum);
-  const itemLines = rawItems.map((item, idx) => {
+  const baseItemLines = rawItems.map((item, idx) => {
     const grossBeforeDiscount = Math.max(0, item.totalPrice || 0);
     let lineDiscount = 0;
     if (remainingDiscount > 0 && itemsGrossSum > 0) {
@@ -178,41 +231,112 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
           : Math.min(remainingDiscount, Math.round((discountTotal * grossBeforeDiscount) / itemsGrossSum));
       remainingDiscount -= lineDiscount;
     }
-    const netGross = Math.max(0, grossBeforeDiscount - lineDiscount);
-    const tax = splitInclusiveGst(netGross, seller.defaultGstRate, isIntraState);
-    const qty = Math.max(1, item.quantity || 1);
-    return {
-      index: idx + 1,
-      productName: item.productName,
-      productSku: item.productSku || "",
-      hsn: seller.defaultHsn,
-      quantity: qty,
-      unitPricePaise: item.unitPrice,
-      discountPaise: lineDiscount,
-      unitTaxablePaise: Math.round(tax.taxablePaise / qty),
-      ...tax,
-    };
+    const netAmount = Math.max(0, grossBeforeDiscount - lineDiscount);
+    return { item, idx, lineDiscount, netAmount };
   });
 
   const shippingAmount = Math.max(0, order.shippingAmount || 0);
-  const shippingDiscount = remainingDiscount > 0 && shippingAmount > 0 ? Math.min(remainingDiscount, shippingAmount) : 0;
-  remainingDiscount -= shippingDiscount;
+  const remainingAfterItems = Math.max(0, discountTotal - itemsGrossSum);
+  const shippingDiscount = remainingAfterItems > 0 && shippingAmount > 0 ? Math.min(remainingAfterItems, shippingAmount) : 0;
   const netShipping = Math.max(0, shippingAmount - shippingDiscount);
-  const shippingTax = shippingAmount > 0 ? splitInclusiveGst(netShipping, seller.defaultGstRate, isIntraState) : null;
-  const shippingLine =
-    shippingAmount > 0
-      ? {
-          index: itemLines.length + 1,
-          productName: "Shipping & Handling Charges",
-          productSku: "SHIPPING",
-          hsn: seller.shippingSac,
-          quantity: 1,
-          unitPricePaise: shippingAmount,
-          discountPaise: shippingDiscount,
-          unitTaxablePaise: shippingTax.taxablePaise,
-          ...shippingTax,
-        }
-      : null;
+
+  let itemLines;
+  let shippingLine = null;
+
+  if (isGstInclusive) {
+    itemLines = baseItemLines.map(({ item, idx, lineDiscount, netAmount }) => {
+      const tax = splitInclusiveGst(netAmount, seller.defaultGstRate, isIntraState);
+      const qty = Math.max(1, item.quantity || 1);
+      return {
+        index: idx + 1,
+        productName: item.productName,
+        productSku: item.productSku || "",
+        hsn: seller.defaultHsn,
+        quantity: qty,
+        unitPricePaise: item.unitPrice,
+        discountPaise: lineDiscount,
+        unitTaxablePaise: Math.round(tax.taxablePaise / qty),
+        ...tax,
+      };
+    });
+
+    if (shippingAmount > 0) {
+      const shippingTax = splitInclusiveGst(netShipping, seller.defaultGstRate, isIntraState);
+      shippingLine = {
+        index: itemLines.length + 1,
+        productName: "Shipping & Handling Charges",
+        productSku: "SHIPPING",
+        hsn: seller.shippingSac,
+        quantity: 1,
+        unitPricePaise: shippingAmount,
+        discountPaise: shippingDiscount,
+        unitTaxablePaise: shippingTax.taxablePaise,
+        ...shippingTax,
+      };
+    }
+  } else {
+    const allNetAmounts = [
+      ...baseItemLines.map((l) => l.netAmount),
+      ...(shippingAmount > 0 ? [netShipping] : []),
+    ];
+    const totalTaxableSum = allNetAmounts.reduce((s, a) => s + a, 0);
+    let lastPositiveIdx = -1;
+    for (let i = allNetAmounts.length - 1; i >= 0; i--) {
+      if (allNetAmounts[i] > 0) {
+        lastPositiveIdx = i;
+        break;
+      }
+    }
+
+    let remainingTax = orderTaxPaise;
+    const allocatedTaxes = allNetAmounts.map((amt, i) => {
+      if (amt <= 0 || totalTaxableSum <= 0) return 0;
+      if (i === lastPositiveIdx) {
+        const t = remainingTax;
+        remainingTax = 0;
+        return t;
+      }
+      const t = Math.min(remainingTax, Math.round((orderTaxPaise * amt) / totalTaxableSum));
+      remainingTax -= t;
+      return t;
+    });
+
+    itemLines = baseItemLines.map(({ item, idx, lineDiscount, netAmount }) => {
+      const tax = buildExclusiveGstLine(netAmount, allocatedTaxes[idx], seller.defaultGstRate, isIntraState);
+      const qty = Math.max(1, item.quantity || 1);
+      return {
+        index: idx + 1,
+        productName: item.productName,
+        productSku: item.productSku || "",
+        hsn: seller.defaultHsn,
+        quantity: qty,
+        unitPricePaise: item.unitPrice,
+        discountPaise: lineDiscount,
+        unitTaxablePaise: Math.round(tax.taxablePaise / qty),
+        ...tax,
+      };
+    });
+
+    if (shippingAmount > 0) {
+      const shippingTax = buildExclusiveGstLine(
+        netShipping,
+        allocatedTaxes[baseItemLines.length],
+        seller.defaultGstRate,
+        isIntraState
+      );
+      shippingLine = {
+        index: itemLines.length + 1,
+        productName: "Shipping & Handling Charges",
+        productSku: "SHIPPING",
+        hsn: seller.shippingSac,
+        quantity: 1,
+        unitPricePaise: shippingAmount,
+        discountPaise: shippingDiscount,
+        unitTaxablePaise: shippingTax.taxablePaise,
+        ...shippingTax,
+      };
+    }
+  }
 
   const allTaxedLines = shippingLine ? [...itemLines, shippingLine] : itemLines;
   const totalTaxablePaise = allTaxedLines.reduce((s, l) => s + l.taxablePaise, 0);
@@ -229,6 +353,7 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
     placeOfSupply: placeOfSupplyCode ? `${order.state} (${placeOfSupplyCode})` : order.state || "India",
     placeOfSupplyCode,
     isIntraState,
+    isGstInclusive,
     supplyType: isIntraState ? "Intra-State (CGST + SGST)" : "Inter-State (IGST)",
     itemLines,
     shippingLine,

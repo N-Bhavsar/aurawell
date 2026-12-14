@@ -175,7 +175,7 @@ export default async function ProductPage({ params }) {
                   )}
                 </div>
                 <p className="mt-1 text-[11px] text-muted">
-                  Inclusive of all taxes · {product.count} Gummies ({product.flavour})
+                  Plus 5% GST · {product.count} Gummies ({product.flavour})
                 </p>
 
                 {/* Delivery Assurance */}

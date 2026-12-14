@@ -76,9 +76,10 @@ function makeOrder(overrides = {}) {
 }
 
 describe("GST calculation helpers", () => {
-  test("uses the configured Aaurawell GSTIN 24ACQFA1226Q1Z3", () => {
+  test("uses the configured Aaurawell GSTIN 24ACQFA1226Q1Z3 and 5% default GST", () => {
     assert.equal(DEFAULT_SELLER.gstin, "24ACQFA1226Q1Z3");
     assert.equal(DEFAULT_SELLER.stateCode, "24");
+    assert.equal(DEFAULT_SELLER.defaultGstRate, 5);
     assert.equal(getStateCode("Gujarat"), "24");
     assert.equal(getStateCode("Maharashtra"), "27");
   });
@@ -91,15 +92,54 @@ describe("GST calculation helpers", () => {
 
   test("splits inclusive GST without paisa rounding drift", () => {
     for (const amount of [101, 4900, 59900, 129900, 169700]) {
-      const intra = splitInclusiveGst(amount, 18, true);
+      const intra = splitInclusiveGst(amount, 5, true);
       assert.equal(intra.taxablePaise + intra.cgstPaise + intra.sgstPaise, amount);
       assert.equal(intra.igstPaise, 0);
 
-      const inter = splitInclusiveGst(amount, 18, false);
+      const inter = splitInclusiveGst(amount, 5, false);
       assert.equal(inter.taxablePaise + inter.igstPaise, amount);
       assert.equal(inter.cgstPaise, 0);
       assert.equal(inter.sgstPaise, 0);
     }
+  });
+
+  test("computes exclusive 5% GST breakdown when taxAmount > 0 without paisa drift", () => {
+    const gujaratOrder = makeOrder({
+      state: "Gujarat",
+      subtotal: 59900,
+      shippingAmount: 0,
+      discountAmount: 0,
+      taxAmount: 2995,
+      totalAmount: 62895,
+    });
+    const intra = calculateOrderGstBreakdown(gujaratOrder);
+    assert.equal(intra.isGstInclusive, false);
+    assert.equal(intra.isIntraState, true);
+    assert.equal(intra.totalTaxablePaise, 59900);
+    assert.equal(intra.totalTaxPaise, 2995);
+    assert.equal(intra.totalCgstPaise + intra.totalSgstPaise, 2995);
+    assert.equal(intra.totalIgstPaise, 0);
+    assert.equal(intra.grandTotalPaise, 62895);
+
+    const mumbaiOrder = makeOrder({
+      state: "Maharashtra",
+      city: "Mumbai",
+      postalCode: "400001",
+      subtotal: 49900,
+      shippingAmount: 4900,
+      discountAmount: 5480,
+      couponCode: "AURA10",
+      taxAmount: 2466,
+      totalAmount: 51786,
+      items: [{ productName: "Gut Comfort Gummies", productSku: "AW-GUT-30", quantity: 1, unitPrice: 49900, totalPrice: 49900 }],
+    });
+    const inter = calculateOrderGstBreakdown(mumbaiOrder);
+    assert.equal(inter.isGstInclusive, false);
+    assert.equal(inter.isIntraState, false);
+    assert.equal(inter.totalTaxablePaise, 49320);
+    assert.equal(inter.totalTaxPaise, 2466);
+    assert.equal(inter.totalIgstPaise, 2466);
+    assert.equal(inter.totalTaxablePaise + inter.totalTaxPaise, mumbaiOrder.totalAmount);
   });
 
   test("applies CGST+SGST for Gujarat orders and IGST for other states", () => {
@@ -178,19 +218,23 @@ describe("GST PDF generation", () => {
     assert.match(text, /IGST/);
   });
 
-  test("calculates GST and generates PDF accurately when a 10% coupon discount is applied", async () => {
+  test("calculates GST and generates PDF accurately when a 10% coupon discount and 5% GST are applied", async () => {
     const order = makeOrder({
       subtotal: 59900,
       discountAmount: 5990,
       couponCode: "AURA10",
       shippingAmount: 0,
-      totalAmount: 53910,
+      taxAmount: 2696,
+      totalAmount: 56606,
     });
     const gst = calculateOrderGstBreakdown(order);
-    assert.equal(gst.totalTaxablePaise + gst.totalTaxPaise, 53910);
+    assert.equal(gst.totalTaxablePaise, 53910);
+    assert.equal(gst.totalTaxPaise, 2696);
+    assert.equal(gst.totalTaxablePaise + gst.totalTaxPaise, 56606);
 
     const pdf = await generateTaxInvoicePdf(order);
     const text = extractPdfText(pdf);
     assert.match(text, /Discount applied \(AURA10\)/);
+    assert.match(text, /Applicable GST \(5%\) is added to the taxable value/);
   });
 });

@@ -37,7 +37,7 @@ export const policies = {
     sections: [
       { heading: "Use of this website", body: "By using this website you agree to these terms. Please read them carefully before placing an order." },
       { heading: "Product information", body: "Aaurawell products are nutraceuticals and are not intended to diagnose, treat, cure or prevent any disease. Please read the label before use and consult a healthcare professional if you have a medical condition." },
-      { heading: "Pricing & availability", body: "All prices are in Indian Rupees and inclusive of applicable taxes. Prices and availability may change without notice." },
+      { heading: "Pricing & availability", body: "All prices are in Indian Rupees (5% GST is added at checkout). Prices and availability may change without notice." },
       { heading: "Orders", body: "We reserve the right to refuse or cancel any order, for example in case of pricing errors or suspected fraud. You will be refunded in full if this happens." },
       { heading: "Contact", body: "For any questions about these terms, write to support@aaurawell.com." },
     ],

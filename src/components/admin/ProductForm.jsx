@@ -306,7 +306,7 @@ export default function ProductForm({ product, hasOrders = false }) {
             </div>
           </Section>
 
-          <Section title="Pricing & inventory" description="Prices in ₹, inclusive of taxes.">
+          <Section title="Pricing & inventory" description="Prices in ₹ (5% GST added at checkout).">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               <FormField label="Price (₹)" type="number" min={1} step="0.01" inputMode="decimal" {...text("price")} />
               <FormField label="Compare-at price / MRP (₹)" type="number" min={1} step="0.01" inputMode="decimal" {...text("compareAtPrice")} />

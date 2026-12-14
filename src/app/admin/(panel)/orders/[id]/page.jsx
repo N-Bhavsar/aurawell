@@ -86,7 +86,7 @@ export default async function AdminOrderPage({ params }) {
                 </Row>
               )}
               <Row label="Shipping">{order.shippingAmount ? formatPaise(order.shippingAmount) : "Free"}</Row>
-              {order.taxAmount > 0 && <Row label="Tax">{formatPaise(order.taxAmount)}</Row>}
+              {order.taxAmount > 0 && <Row label={`GST (${gst.seller.defaultGstRate}%)`}>{formatPaise(order.taxAmount)}</Row>}
               <div className="mt-2 flex justify-between border-t border-line pt-3 font-semibold">
                 <span>Total</span>
                 <span className="text-forest">{formatPaise(order.totalAmount)}</span>

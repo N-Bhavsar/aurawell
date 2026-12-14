@@ -230,7 +230,8 @@ describe("Aurawell API", { skip }, () => {
       const res = await api("/api/checkout/validate", { method: "POST", body: { items: [{ productId: p.id, quantity: 2 }] } });
       assert.equal(res.status, 200);
       assert.equal(res.data.subtotal, 99800);
-      assert.equal(res.data.totalAmount, 99800);
+      assert.equal(res.data.taxAmount, 4990);
+      assert.equal(res.data.totalAmount, 104790);
     });
 
     test("rejects out-of-stock products", async () => {
@@ -276,7 +277,8 @@ describe("Aurawell API", { skip }, () => {
       });
       assert.equal(validate.status, 200);
       assert.equal(validate.data.discountAmount, 5990);
-      assert.equal(validate.data.totalAmount, 53910);
+      assert.equal(validate.data.taxAmount, 2696);
+      assert.equal(validate.data.totalAmount, 56606);
 
       const bad = await api("/api/coupons/validate", {
         method: "POST",
@@ -423,6 +425,7 @@ async function createProduct(overrides = {}) {
 async function createPendingOrder(product, quantity) {
   const subtotal = product.price * quantity;
   const shipping = subtotal >= 59900 ? 0 : 4900;
+  const tax = Math.round(((subtotal + shipping) * 5) / 100);
   const order = await prisma.order.create({
     data: {
       orderNumber: `AW${RUN.toUpperCase()}${crypto.randomBytes(3).toString("hex").toUpperCase()}`.replace(/[^0-9A-Z]/g, "A").slice(0, 20),
@@ -436,7 +439,8 @@ async function createPendingOrder(product, quantity) {
       country: customer.country,
       subtotal,
       shippingAmount: shipping,
-      totalAmount: subtotal + shipping,
+      taxAmount: tax,
+      totalAmount: subtotal + shipping + tax,
       razorpayOrderId: `order_IT${RUN}${crypto.randomBytes(3).toString("hex")}`,
       items: { create: [{ productId: product.id, productName: product.name, productImage: product.mainImage, quantity, unitPrice: product.price, totalPrice: subtotal }] },
     },

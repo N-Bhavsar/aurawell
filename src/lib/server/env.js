@@ -52,7 +52,7 @@ export const env = {
       address: process.env.BUSINESS_ADDRESS || "Ahmedabad, Gujarat, India",
       state: process.env.BUSINESS_STATE || "Gujarat",
       defaultHsn: process.env.BUSINESS_DEFAULT_HSN || "21069099",
-      defaultGstRate: Number(process.env.BUSINESS_GST_RATE || 18),
+      defaultGstRate: Number(process.env.BUSINESS_GST_RATE || 5),
     };
   },
 };

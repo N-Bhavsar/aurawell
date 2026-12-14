@@ -256,7 +256,14 @@ function drawGstSummaryAndFooter(doc, gst, startY, { compact = false } = {}) {
     .font("Helvetica")
     .fontSize(7.8)
     .fillColor(COLORS.muted)
-    .text("Note: All product and shipping prices are inclusive of applicable GST.", PAGE.margin, y + 38, { width: leftW });
+    .text(
+      gst.isGstInclusive
+        ? "Note: All product and shipping prices are inclusive of applicable GST."
+        : `Note: Applicable GST (${gst.seller.defaultGstRate}%) is added to the taxable value.`,
+      PAGE.margin,
+      y + 38,
+      { width: leftW }
+    );
   if (gst.discountPaise > 0) {
     const label = gst.couponCode ? `Discount applied (${gst.couponCode})` : "Discount applied";
     doc.text(`${label}: ${formatRs(gst.discountPaise)}`, PAGE.margin, y + 50, { width: leftW });
