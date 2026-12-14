@@ -8,6 +8,7 @@ import { validateCouponForSubtotal } from "./coupons.js";
 import { findActiveAffiliateByCode } from "./affiliates.js";
 import { sendOrderEmails } from "./email.js";
 import { logger } from "./logger.js";
+import { saveCheckoutAddressIfNew } from "./account.js";
 
 const ORDER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O/1/I for readability
 
@@ -85,7 +86,7 @@ function publicCheckoutPayload(order) {
  * Creates (or, for a repeated request with the same checkoutKey, returns) a PENDING order
  * and its Razorpay order. Stock is validated here but only deducted after payment succeeds.
  */
-export async function createCheckout({ customer, items, checkoutKey, couponCode, affiliateCode }) {
+export async function createCheckout({ customer, items, checkoutKey, couponCode, affiliateCode, userId = null, saveAddress = false }) {
   const existing = await prisma.order.findUnique({ where: { checkoutKey } });
   if (existing) {
     // A repeated or retried checkout reuses the same Razorpay order while it is still payable.
@@ -119,10 +120,16 @@ export async function createCheckout({ customer, items, checkoutKey, couponCode,
       couponCode: coupon?.code ?? null,
       affiliateLinkId: affiliate?.id ?? null,
       affiliateCode: affiliate?.code ?? null,
+      userId: userId ?? null,
       currency: CURRENCY,
       items: { create: lines },
     },
   });
+
+  if (userId) {
+    if (saveAddress) await saveCheckoutAddressIfNew(userId, customer);
+    await prisma.user.updateMany({ where: { id: userId, phone: null }, data: { phone: customer.phone } }).catch(() => {});
+  }
 
   try {
     const rzpOrder = await getRazorpay().orders.create({

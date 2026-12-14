@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Sparkles, ShoppingBag, Truck } from "lucide-react";
+import { Home, Sparkles, ShoppingBag, Truck, User } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { cn } from "@/lib/utils";
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
   const { count } = useCart();
+  const { user } = useAuth();
 
   // Hide bottom nav on checkout, admin, PDP, and active cart (which has its own Flipkart-style checkout bar)
   const isProductPage = pathname.startsWith("/shop/") && pathname !== "/shop";
@@ -21,6 +23,7 @@ export default function MobileBottomNav() {
     { label: "Home", href: "/", icon: Home },
     { label: "Shop", href: "/shop", icon: Sparkles },
     { label: "Track", href: "/track-order", icon: Truck },
+    { label: user ? "Account" : "Sign in", href: user ? "/account" : "/login", icon: User, activeMatch: user ? "/account" : "/login" },
     { label: "Cart", href: "/cart", icon: ShoppingBag, badge: count },
   ];
 
@@ -30,8 +33,9 @@ export default function MobileBottomNav() {
       className="fixed bottom-0 inset-x-0 z-30 lg:hidden border-t border-line/80 bg-white/95 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(29,43,34,0.06)]"
     >
       <ul className="flex items-center justify-around px-2">
-        {navItems.map(({ label, href, icon: Icon, badge }) => {
-          const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        {navItems.map(({ label, href, icon: Icon, badge, activeMatch }) => {
+          const target = activeMatch || href;
+          const isActive = target === "/" ? pathname === "/" : pathname.startsWith(target);
           return (
             <li key={label} className="flex-1">
               <Link

@@ -47,4 +47,6 @@ export const LIMITS = {
   unsubscribePerIp: [30, 60 * 60_000],
   publicApiPerIp: [120, 60_000],
   uploadPerAdmin: [30, 10 * 60_000],
+  userAuthPerIp: [30, 15 * 60_000],
+  accountWritePerIp: [30, 10 * 60_000],
 };

@@ -6,6 +6,7 @@ import MobileMenu from "@/components/layout/MobileMenu";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
 import NavLinks from "@/components/layout/NavLinks";
 import CartButton from "@/components/cart/CartButton";
+import UserMenuButton from "@/components/auth/UserMenuButton";
 import { navLinks, announcements } from "@/data/site";
 
 const iconButton =
@@ -29,11 +30,12 @@ export default function Navbar() {
 
           <NavLinks links={navLinks} />
 
-          <div className="flex items-center gap-0.5 sm:gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-2">
             <Link href="/track-order" aria-label="Track your order" className={`${iconButton} hidden sm:inline-flex`}>
               <Truck className="size-[18px] md:size-5" strokeWidth={1.75} />
             </Link>
             <CartButton className={iconButton} />
+            <UserMenuButton />
             <MobileMenu links={navLinks} />
           </div>
         </nav>

@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import Button from "@/components/ui/Button";
 import { formatPaise } from "@/lib/pricing-rules";
 
 export default function OrderConfirmation() {
+  const { user } = useAuth();
   const orderNumber = useSearchParams().get("order");
   const [order, setOrder] = useState(null);
 
@@ -82,9 +84,15 @@ export default function OrderConfirmation() {
       </p>
 
       <div className="mt-6 sm:mt-8 flex flex-col gap-2.5 sm:gap-3">
-        <Button href="/track-order" className="w-full py-3.5 text-sm font-semibold">
-          Track My Order <ArrowRight className="size-4" aria-hidden />
-        </Button>
+        {user ? (
+          <Button href="/account/orders" className="w-full py-3.5 text-sm font-semibold">
+            View in My Orders <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        ) : (
+          <Button href="/track-order" className="w-full py-3.5 text-sm font-semibold">
+            Track My Order <ArrowRight className="size-4" aria-hidden />
+          </Button>
+        )}
         <Button href="/shop" variant="outline" className="w-full py-3.5 text-sm font-semibold">
           Continue Shopping
         </Button>

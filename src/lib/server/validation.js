@@ -93,6 +93,7 @@ export const checkoutSchema = z
     checkoutKey: z.string().uuid(),
     couponCode: optionalCouponCodeSchema,
     affiliateCode: optionalAffiliateCodeSchema,
+    saveAddress: z.boolean().optional(),
   })
   .strict();
 
@@ -297,6 +298,34 @@ export const affiliateLinkStatusSchema = z
 export const affiliateTrackSchema = z
   .object({
     code: affiliateCodeSchema,
+  })
+  .strict();
+
+export const userProfileSchema = z
+  .object({
+    name: safeText(2, 80).regex(/^[\p{L} .'-]+$/u, "Enter a valid name"),
+    phone: z
+      .union([
+        phoneSchema,
+        z.literal("").transform(() => null),
+        z.null().transform(() => null),
+      ])
+      .optional(),
+  })
+  .strict();
+
+export const userAddressSchema = z
+  .object({
+    label: safeText(1, 30).default("Home"),
+    fullName: safeText(2, 80).regex(/^[\p{L} .'-]+$/u, "Enter a valid name"),
+    phone: phoneSchema,
+    addressLine1: safeText(5, 160),
+    addressLine2: optionalTrimmed(160).refine((v) => !v || /^[^<>\u0000-\u001f\u007f]*$/.test(v), "Contains invalid characters"),
+    city: safeText(2, 60).regex(/^[\p{L} .'-]+$/u, "Enter a valid city"),
+    state: z.enum(INDIAN_STATES),
+    postalCode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit PIN code"),
+    country: z.enum(SUPPORTED_COUNTRIES).default("India"),
+    isDefault: z.boolean().default(false),
   })
   .strict();
 

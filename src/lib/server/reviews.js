@@ -79,7 +79,7 @@ export async function listHomepageReviews(take = 8) {
 
 const REPEAT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
-export async function submitReview(slug, data) {
+export async function submitReview(slug, data, userId = null) {
   const product = await prisma.product.findFirst({ where: { slug, isActive: true }, select: { id: true } });
   if (!product) throw new HttpError(404, "Product not found");
 
@@ -92,6 +92,7 @@ export async function submitReview(slug, data) {
   await prisma.review.create({
     data: {
       productId: product.id,
+      userId: userId ?? null,
       customerName: data.customerName,
       customerEmail: data.customerEmail,
       rating: data.rating,

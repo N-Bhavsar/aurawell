@@ -3,6 +3,7 @@ import { LIMITS } from "@/lib/server/rate-limit";
 import { reviewSubmitSchema, slugSchema } from "@/lib/server/validation";
 import { getActiveProductBySlug } from "@/lib/server/products";
 import { listApprovedReviews, submitReview } from "@/lib/server/reviews";
+import { getCurrentUser } from "@/lib/server/user-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export const POST = handler("POST review", async (request, { params }) => {
     // Honeypot filled in — pretend success so bots learn nothing.
     return json({ ok: true, message: "Thank you! Your review will appear once it has been approved." }, { status: 201 });
   }
-  await submitReview(parsedSlug.data, data);
+  const current = await getCurrentUser().catch(() => null);
+  await submitReview(parsedSlug.data, data, current?.user?.id ?? null);
   return json({ ok: true, message: "Thank you! Your review will appear once it has been approved." }, { status: 201 });
 });

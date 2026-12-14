@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronDown, Lock, ShieldCheck, ShoppingBag } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronDown, Lock, MapPin, Plus, ShieldCheck, ShoppingBag, User } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import CouponBox from "@/components/cart/CouponBox";
 import OrderSummary from "@/components/cart/OrderSummary";
@@ -53,10 +54,14 @@ function loadRazorpay() {
 const cartLines = (items) => items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
 
 export default function CheckoutFlow() {
+  const { user, ready: authReady, authFetch } = useAuth();
   const { items, ready, clearCart, syncWithServer, removeItem, updateQuantity, total: cartTotal, coupon, applyCoupon, removeCoupon } = useCart();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [customer, setCustomer] = useState(emptyCustomer);
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState("new");
+  const [saveAddress, setSaveAddress] = useState(true);
   const [errors, setErrors] = useState({});
   const [quote, setQuote] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -64,14 +69,68 @@ export default function CheckoutFlow() {
   const [completed, setCompleted] = useState(false);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
   const checkoutKey = useRef(null);
+  const hasDraft = useRef(false);
 
   // Restore contact details (not payment data) for convenience within this browser session.
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
-      if (saved) setCustomer({ ...emptyCustomer, ...saved, country: "India" });
+      if (saved) {
+        hasDraft.current = true;
+        setCustomer({ ...emptyCustomer, ...saved, country: "India" });
+      }
     } catch {}
   }, []);
+
+  // Prefill contact & saved addresses when signed in.
+  useEffect(() => {
+    if (!authReady || !user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await authFetch("/api/account/addresses");
+        if (cancelled) return;
+        const list = data.addresses || [];
+        setSavedAddresses(list);
+
+        if (!hasDraft.current) {
+          const def = list.find((a) => a.isDefault) || list[0];
+          if (def) {
+            setSelectedAddressId(def.id);
+            setSaveAddress(false);
+            setCustomer({
+              name: def.fullName || user.name || "",
+              email: user.email || "",
+              phone: def.phone || user.phone || "",
+              addressLine1: def.addressLine1 || "",
+              addressLine2: def.addressLine2 || "",
+              city: def.city || "",
+              state: def.state || "",
+              postalCode: def.postalCode || "",
+              country: def.country || "India",
+            });
+          } else {
+            setCustomer((prev) => ({
+              ...prev,
+              name: prev.name || user.name || "",
+              email: prev.email || user.email || "",
+              phone: prev.phone || user.phone || "",
+            }));
+          }
+        } else {
+          setCustomer((prev) => ({
+            ...prev,
+            name: prev.name || user.name || "",
+            email: prev.email || user.email || "",
+            phone: prev.phone || user.phone || "",
+          }));
+        }
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user, authFetch]);
 
   if (!ready) return <div className="h-64 animate-pulse rounded-2xl sm:rounded-[2rem] bg-cream" aria-busy="true" />;
 
@@ -87,6 +146,35 @@ export default function CheckoutFlow() {
 
   const update = (e) => setCustomer((c) => ({ ...c, [e.target.name]: e.target.value }));
   const field = (name) => ({ name, value: customer[name], onChange: update, error: errors[name] });
+
+  const selectSavedAddress = (addr) => {
+    setSelectedAddressId(addr.id);
+    setSaveAddress(false);
+    setErrors({});
+    setCustomer((prev) => ({
+      ...prev,
+      name: addr.fullName || prev.name,
+      phone: addr.phone || prev.phone,
+      addressLine1: addr.addressLine1,
+      addressLine2: addr.addressLine2 || "",
+      city: addr.city,
+      state: addr.state,
+      postalCode: addr.postalCode,
+      country: addr.country || "India",
+    }));
+  };
+
+  const useNewAddress = () => {
+    setSelectedAddressId("new");
+    setSaveAddress(true);
+    setErrors({});
+    setCustomer((prev) => ({
+      ...emptyCustomer,
+      name: user?.name || prev.name,
+      email: user?.email || prev.email,
+      phone: user?.phone || prev.phone,
+    }));
+  };
 
   const goTo = (next) => {
     setStep(next);
@@ -206,6 +294,7 @@ export default function CheckoutFlow() {
           checkoutKey: checkoutKey.current,
           ...(quote?.coupon?.code ? { couponCode: quote.coupon.code } : {}),
           ...(storedAffiliateCode ? { affiliateCode: storedAffiliateCode } : {}),
+          ...(user && selectedAddressId === "new" && saveAddress ? { saveAddress: true } : {}),
         },
       });
 
@@ -344,6 +433,68 @@ export default function CheckoutFlow() {
 
         {step === 0 && (
           <form onSubmit={submitDetails} noValidate className="space-y-6 sm:space-y-8">
+            {authReady && !user && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/20 bg-sage/45 px-4 py-3 text-xs sm:text-sm">
+                <div className="flex items-center gap-2.5 text-forest">
+                  <User className="size-4 shrink-0" aria-hidden />
+                  <span>Have a Google account? Sign in for saved addresses &amp; order tracking.</span>
+                </div>
+                <a
+                  href="/api/auth/google?next=/checkout"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-forest px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-forest-dark"
+                >
+                  Continue with Google
+                </a>
+              </div>
+            )}
+
+            {user && savedAddresses.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-forest">
+                    <MapPin className="size-4" aria-hidden /> Saved Delivery Addresses
+                  </p>
+                  <button
+                    type="button"
+                    onClick={useNewAddress}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                      selectedAddressId === "new" ? "bg-forest text-white" : "bg-cream text-forest hover:bg-sage"
+                    )}
+                  >
+                    <Plus className="size-3.5" aria-hidden /> New Address
+                  </button>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {savedAddresses.map((addr) => {
+                    const active = selectedAddressId === addr.id;
+                    return (
+                      <button
+                        key={addr.id}
+                        type="button"
+                        onClick={() => selectSavedAddress(addr)}
+                        className={cn(
+                          "rounded-2xl border p-3.5 text-left text-xs transition-all",
+                          active
+                            ? "border-forest bg-sage/35 ring-1 ring-forest/20"
+                            : "border-line bg-ivory/60 hover:border-forest/40"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-forest">{addr.label}</span>
+                          {active && <Check className="size-3.5 text-leaf" aria-hidden />}
+                        </div>
+                        <p className="mt-1 font-medium text-ink">{addr.fullName}</p>
+                        <p className="mt-0.5 line-clamp-2 text-muted">
+                          {addr.addressLine1}, {addr.city}, {addr.state} - {addr.postalCode}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <fieldset>
               <legend className="font-serif text-xl sm:text-2xl font-semibold text-forest">Contact Information</legend>
               <div className="mt-4 sm:mt-5 grid gap-3.5 sm:gap-4 sm:grid-cols-2">
@@ -369,6 +520,17 @@ export default function CheckoutFlow() {
                   <option>India</option>
                 </FormField>
               </div>
+              {user && selectedAddressId === "new" && (
+                <label className="mt-4 flex items-center gap-2.5 text-xs sm:text-sm font-medium text-ink">
+                  <input
+                    type="checkbox"
+                    checked={saveAddress}
+                    onChange={(e) => setSaveAddress(e.target.checked)}
+                    className="size-4 rounded border-line accent-forest"
+                  />
+                  Save this delivery address to my account
+                </label>
+              )}
             </fieldset>
             <div className="flex justify-end">
               <SubmitButton busy={busy} className="w-full sm:w-auto">Review Order</SubmitButton>

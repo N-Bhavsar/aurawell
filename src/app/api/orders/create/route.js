@@ -2,6 +2,7 @@ import { handler, json, getClientIp, enforceRateLimit, assertSameOrigin, readJso
 import { LIMITS } from "@/lib/server/rate-limit";
 import { checkoutSchema } from "@/lib/server/validation";
 import { createCheckout } from "@/lib/server/orders";
+import { getCurrentUser } from "@/lib/server/user-auth";
 import { AFFILIATE_COOKIE_NAME } from "@/lib/affiliates";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +13,12 @@ export const POST = handler("POST /api/orders/create", async (request) => {
   enforceRateLimit(`checkout:${getClientIp(request)}`, LIMITS.checkoutPerIp);
   const data = await readJson(request, checkoutSchema);
   const cookieAffiliateCode = request.cookies.get(AFFILIATE_COOKIE_NAME)?.value;
+  const current = await getCurrentUser().catch(() => null);
   const payload = await createCheckout({
     ...data,
     affiliateCode: cookieAffiliateCode || data.affiliateCode,
+    userId: current?.user?.id ?? null,
+    saveAddress: Boolean(data.saveAddress),
   });
   return json(payload, { status: 201 });
 });

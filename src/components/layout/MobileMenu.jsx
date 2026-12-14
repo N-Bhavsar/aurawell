@@ -4,14 +4,17 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Truck, ArrowRight, Phone, Mail, Sparkles, ShoppingBag } from "lucide-react";
+import { Menu, X, Truck, ArrowRight, Phone, Mail, Sparkles, ShoppingBag, User, Package, MapPin, LogOut } from "lucide-react";
 import Logo from "@/components/ui/Logo";
+import { useAuth } from "@/components/auth/AuthProvider";
+import UserAvatar from "@/components/auth/UserAvatar";
 import { contact } from "@/data/site";
 
 export default function MobileMenu({ links }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const { user, logout } = useAuth();
 
   useEffect(() => setMounted(true), []);
 
@@ -79,6 +82,44 @@ export default function MobileMenu({ links }) {
 
               {/* Menu content */}
               <div className="flex-1 overflow-y-auto px-4 py-5 no-scrollbar">
+                {user ? (
+                  <div className="mb-4 rounded-2xl border border-line bg-white p-3.5 shadow-2xs">
+                    <div className="flex items-center gap-3">
+                      <UserAvatar user={user} sizeClass="size-10 text-sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-forest">{user.name}</p>
+                        <p className="truncate text-xs text-muted">{user.email}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-line pt-2.5 text-center text-[11px] font-medium">
+                      <Link href="/account" onClick={() => setOpen(false)} className="flex flex-col items-center gap-1 rounded-xl py-1.5 text-ink hover:bg-sage/60">
+                        <User className="size-3.5 text-forest" aria-hidden />
+                        Account
+                      </Link>
+                      <Link href="/account/orders" onClick={() => setOpen(false)} className="flex flex-col items-center gap-1 rounded-xl py-1.5 text-ink hover:bg-sage/60">
+                        <Package className="size-3.5 text-forest" aria-hidden />
+                        Orders
+                      </Link>
+                      <Link href="/account/addresses" onClick={() => setOpen(false)} className="flex flex-col items-center gap-1 rounded-xl py-1.5 text-ink hover:bg-sage/60">
+                        <MapPin className="size-3.5 text-forest" aria-hidden />
+                        Addresses
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <Link
+                    href="/login"
+                    onClick={() => setOpen(false)}
+                    className="mb-3 flex items-center justify-between rounded-2xl border border-forest/20 bg-white px-4 py-3 text-forest shadow-2xs transition active:scale-[0.99]"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <User className="size-4 text-forest" aria-hidden />
+                      <span className="font-medium text-sm">Sign in with Google</span>
+                    </div>
+                    <ArrowRight className="size-4 text-forest" aria-hidden />
+                  </Link>
+                )}
+
                 <Link
                   href="/shop"
                   onClick={() => setOpen(false)}
@@ -161,6 +202,19 @@ export default function MobileMenu({ links }) {
                       <Truck className="size-4 text-forest" />
                       <span>Track Your Order</span>
                     </Link>
+                    {user && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false);
+                          logout();
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-4 py-2 text-left text-sm font-medium text-crimson hover:bg-rose/60"
+                      >
+                        <LogOut className="size-4" />
+                        <span>Sign out</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

@@ -1,15 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Star } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import FormField from "@/components/ui/FormField";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 export default function ReviewForm({ slug, productName }) {
+  const { user } = useAuth();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
   const [state, setState] = useState({ status: "idle", message: "", fields: {} });
+
+  useEffect(() => {
+    if (!user) return;
+    setCustomerName((prev) => prev || user.name || "");
+    setCustomerEmail((prev) => prev || user.email || "");
+  }, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -72,11 +82,22 @@ export default function ReviewForm({ slug, productName }) {
       </fieldset>
 
       <div className="mt-4 grid gap-4">
-        <FormField label="Name" name="customerName" required maxLength={60} autoComplete="name" error={state.fields.customerName} />
+        <FormField
+          label="Name"
+          name="customerName"
+          value={customerName}
+          onChange={(e) => setCustomerName(e.target.value)}
+          required
+          maxLength={60}
+          autoComplete="name"
+          error={state.fields.customerName}
+        />
         <FormField
           label="Email (kept private)"
           name="customerEmail"
           type="email"
+          value={customerEmail}
+          onChange={(e) => setCustomerEmail(e.target.value)}
           required
           maxLength={254}
           autoComplete="email"

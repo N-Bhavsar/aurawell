@@ -50,6 +50,60 @@ enum EmailStatus {
   FAILED
 }
 
+model User {
+  id          String        @id @default(cuid())
+  googleId    String        @unique
+  email       String        @unique
+  name        String
+  avatarUrl   String?
+  phone       String?
+  isActive    Boolean       @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  sessions  UserSession[]
+  addresses UserAddress[]
+  orders    Order[]
+  reviews   Review[]
+
+  @@index([email])
+}
+
+// Only an HMAC-SHA256 hash of the session token is stored; the raw token lives in an HTTP-only cookie.
+model UserSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  csrfToken String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model UserAddress {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String   @default("Home")
+  fullName     String
+  phone        String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  postalCode   String
+  country      String   @default("India")
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
 model AdminUser {
   id           String         @id @default(cuid())
   name         String
@@ -154,6 +208,9 @@ model Order {
   affiliateLink   AffiliateLink? @relation(fields: [affiliateLinkId], references: [id], onDelete: SetNull)
   affiliateCode   String? // snapshotted code so order history stays intact if affiliate link is edited/deleted
 
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   paymentStatus PaymentStatus @default(PENDING)
   orderStatus   OrderStatus   @default(PENDING)
 
@@ -176,6 +233,7 @@ model Order {
   @@index([orderStatus])
   @@index([createdAt])
   @@index([affiliateLinkId])
+  @@index([userId])
 }
 
 // Product details are snapshotted so past orders stay accurate if a product changes later.
@@ -200,6 +258,8 @@ model Review {
   id            String       @id @default(cuid())
   productId     String
   product       Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   customerName  String
   customerEmail String? // private — never returned by public APIs
   rating        Int
@@ -213,6 +273,7 @@ model Review {
   @@index([productId, status])
   @@index([status, isFeatured])
   @@index([customerEmail, productId])
+  @@index([userId])
 }
 
 // Razorpay webhook event IDs already processed — makes webhook retries idempotent.
