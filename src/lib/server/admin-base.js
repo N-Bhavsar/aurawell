@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { resolveStoreUrl } from "../affiliates.js";
 
 /**
  * The admin panel is reachable two ways:
@@ -18,4 +19,17 @@ export async function getAdminBase() {
     .filter(Boolean);
 
   return adminHosts.includes(host) ? "" : "/admin";
+}
+
+/** Resolves the live public storefront URL for the current request. */
+export async function getStoreUrl() {
+  const h = await headers();
+  return resolveStoreUrl({
+    host: h.get("host") || "",
+    forwardedHost: h.get("x-forwarded-host") || "",
+    forwardedProto: h.get("x-forwarded-proto") || "",
+    appUrl: process.env.NEXT_PUBLIC_APP_URL || "",
+    appMode: process.env.APP_MODE || "",
+    adminHosts: process.env.ADMIN_HOSTS || "localhost:3001,admin.localhost:3000",
+  });
 }

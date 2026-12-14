@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, IndianRupee, MousePointerClick, Pencil, Percent, ShoppingBag } from "lucide-react";
 import { getAdminAffiliate } from "@/lib/server/admin-affiliates";
-import { getAdminBase } from "@/lib/server/admin-base";
-import { env } from "@/lib/server/env";
+import { getAdminBase, getStoreUrl } from "@/lib/server/admin-base";
 import { idSchema } from "@/lib/server/validation";
 import { buildAffiliateDirectUrl, buildAffiliateShortUrl, formatConversionRate } from "@/lib/affiliates";
 import { formatPaise } from "@/lib/pricing-rules";
@@ -14,14 +13,13 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Affiliate Link Details" };
 
 export default async function AdminAffiliateDetailPage({ params }) {
-  const base = await getAdminBase();
+  const [base, storeUrl] = await Promise.all([getAdminBase(), getStoreUrl()]);
   const parsed = idSchema.safeParse((await params).id);
   if (!parsed.success) notFound();
 
   const affiliate = await getAdminAffiliate(parsed.data);
   if (!affiliate) notFound();
 
-  const storeUrl = env.appUrl;
   const shortUrl = buildAffiliateShortUrl(storeUrl, affiliate.code);
   const directUrl = buildAffiliateDirectUrl(storeUrl, affiliate.code, affiliate.destinationPath);
 

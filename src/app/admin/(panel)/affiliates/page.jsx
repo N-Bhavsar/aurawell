@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { IndianRupee, Link2, MousePointerClick, Plus, ShoppingBag } from "lucide-react";
 import { listAdminAffiliates } from "@/lib/server/admin-affiliates";
-import { getAdminBase } from "@/lib/server/admin-base";
-import { env } from "@/lib/server/env";
+import { getAdminBase, getStoreUrl } from "@/lib/server/admin-base";
 import { buildAffiliateShortUrl, formatConversionRate } from "@/lib/affiliates";
 import { formatPaise } from "@/lib/pricing-rules";
 import AffiliateActions from "@/components/admin/AffiliateActions";
@@ -13,8 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Affiliates" };
 
 export default async function AdminAffiliatesPage() {
-  const [base, affiliates] = await Promise.all([getAdminBase(), listAdminAffiliates()]);
-  const storeUrl = env.appUrl;
+  const [base, storeUrl, affiliates] = await Promise.all([getAdminBase(), getStoreUrl(), listAdminAffiliates()]);
 
   const totalClicks = affiliates.reduce((sum, a) => sum + a.clicks, 0);
   const totalPaidOrders = affiliates.reduce((sum, a) => sum + a.paidOrders, 0);

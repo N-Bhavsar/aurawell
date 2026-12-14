@@ -43,3 +43,42 @@ export function formatConversionRate(paidOrders, clicks) {
   const pct = (paidOrders / clicks) * 100;
   return `${pct >= 10 ? pct.toFixed(1) : pct.toFixed(2).replace(/\.00$/, "")}%`;
 }
+
+/**
+ * Resolves the live storefront origin for affiliate links from request headers,
+ * falling back to NEXT_PUBLIC_APP_URL only when on a separate admin host or outside a request.
+ */
+export function resolveStoreUrl({
+  host = "",
+  forwardedHost = "",
+  forwardedProto = "",
+  appUrl = "",
+  appMode = "",
+  adminHosts = "localhost:3001,admin.localhost:3000",
+} = {}) {
+  const rawHost = (forwardedHost || host || "").split(",")[0].trim();
+  const cleanAppUrl = String(appUrl || "").replace(/\/$/, "");
+  const isLocalAppUrl = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(cleanAppUrl);
+
+  if (!rawHost) return cleanAppUrl || "http://localhost:3000";
+
+  const lowerHost = rawHost.toLowerCase();
+  const adminList = String(adminHosts)
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  const isOnAdminHost = appMode === "admin" || adminList.includes(lowerHost);
+
+  const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(lowerHost);
+  const proto =
+    String(forwardedProto || "").split(",")[0].trim().toLowerCase() ||
+    (isLocalHost ? "http" : "https");
+
+  if (!isOnAdminHost) {
+    return `${proto}://${rawHost}`;
+  }
+
+  if (cleanAppUrl && !isLocalAppUrl) return cleanAppUrl;
+  if (lowerHost.startsWith("admin.")) return `${proto}://${rawHost.slice(6)}`;
+  return cleanAppUrl || `${proto}://${rawHost}`;
+}

@@ -4,6 +4,7 @@ import {
   buildAffiliateDirectUrl,
   buildAffiliateShortUrl,
   formatConversionRate,
+  resolveStoreUrl,
   sanitizeDestinationPath,
   slugifyAffiliateCode,
 } from "../../src/lib/affiliates.js";
@@ -35,5 +36,46 @@ describe("affiliate helpers", () => {
     assert.equal(formatConversionRate(0, 25), "0%");
     assert.equal(formatConversionRate(5, 100), "5%");
     assert.equal(formatConversionRate(3, 24), "12.5%");
+  });
+
+  test("resolves live store URL from request headers instead of static localhost fallback", () => {
+    assert.equal(
+      resolveStoreUrl({
+        host: "aurawell.duckdns.org",
+        forwardedProto: "https",
+        appUrl: "http://localhost:3000",
+        appMode: "store",
+      }),
+      "https://aurawell.duckdns.org"
+    );
+
+    assert.equal(
+      resolveStoreUrl({
+        host: "admin.aaurawell.com",
+        forwardedProto: "https",
+        appUrl: "https://aaurawell.com",
+        adminHosts: "admin.aaurawell.com",
+      }),
+      "https://aaurawell.com"
+    );
+
+    assert.equal(
+      resolveStoreUrl({
+        host: "admin.myshop.com",
+        forwardedProto: "https",
+        appUrl: "http://localhost:3000",
+        adminHosts: "admin.myshop.com",
+      }),
+      "https://myshop.com"
+    );
+
+    assert.equal(
+      resolveStoreUrl({
+        host: "localhost:3001",
+        appUrl: "http://localhost:3000",
+        appMode: "admin",
+      }),
+      "http://localhost:3000"
+    );
   });
 });
