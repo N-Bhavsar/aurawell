@@ -87,7 +87,7 @@ function gstItemsTable(order, gst) {
       ${summaryRow("Grand Total (Incl. GST)", formatPaise(gst.grandTotalPaise), true)}
     </tbody>
   </table>
-  <p style="margin:10px 0 0;font-size:12px;color:#5f6b62"><strong>Amount in words:</strong> INR ${escapeHtml(amountInWordsINR(gst.grandTotalPaise))}<br>${gst.isGstInclusive ? "All prices are inclusive of applicable GST." : `Applicable GST (${gst.seller.defaultGstRate}%) is added to the taxable value.`}</p>`;
+  <p style="margin:10px 0 0;font-size:12px;color:#5f6b62"><strong>Amount in words:</strong> INR ${escapeHtml(amountInWordsINR(gst.grandTotalPaise))}<br>${gst.isGstInclusive ? "All prices are inclusive of applicable GST." : `Applicable GST (${gst.seller.defaultGstRate}%) is added on product value (after discount).`}</p>`;
 }
 
 export function layout(title, body) {

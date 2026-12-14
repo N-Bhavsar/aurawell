@@ -126,19 +126,21 @@ describe("GST calculation helpers", () => {
       city: "Mumbai",
       postalCode: "400001",
       subtotal: 49900,
-      shippingAmount: 4900,
-      discountAmount: 5480,
+      shippingAmount: 9900,
+      discountAmount: 5980,
       couponCode: "AURA10",
-      taxAmount: 2466,
-      totalAmount: 51786,
+      taxAmount: 2196,
+      totalAmount: 56016,
       items: [{ productName: "Gut Comfort Gummies", productSku: "AW-GUT-30", quantity: 1, unitPrice: 49900, totalPrice: 49900 }],
     });
     const inter = calculateOrderGstBreakdown(mumbaiOrder);
     assert.equal(inter.isGstInclusive, false);
     assert.equal(inter.isIntraState, false);
-    assert.equal(inter.totalTaxablePaise, 49320);
-    assert.equal(inter.totalTaxPaise, 2466);
-    assert.equal(inter.totalIgstPaise, 2466);
+    assert.equal(inter.totalTaxablePaise, 53820);
+    assert.equal(inter.totalTaxPaise, 2196);
+    assert.equal(inter.totalIgstPaise, 2196);
+    assert.equal(inter.itemLines[0].igstPaise, 2196);
+    assert.equal(inter.shippingLine.totalTaxPaise, 0);
     assert.equal(inter.totalTaxablePaise + inter.totalTaxPaise, mumbaiOrder.totalAmount);
   });
 
@@ -235,6 +237,6 @@ describe("GST PDF generation", () => {
     const pdf = await generateTaxInvoicePdf(order);
     const text = extractPdfText(pdf);
     assert.match(text, /Discount applied \(AURA10\)/);
-    assert.match(text, /Applicable GST \(5%\) is added to the taxable value/);
+    assert.match(text, /Applicable GST \(5%\) is added on product value/);
   });
 });

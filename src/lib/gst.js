@@ -275,28 +275,26 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
       };
     }
   } else {
-    const allNetAmounts = [
-      ...baseItemLines.map((l) => l.netAmount),
-      ...(shippingAmount > 0 ? [netShipping] : []),
-    ];
-    const totalTaxableSum = allNetAmounts.reduce((s, a) => s + a, 0);
+    // Exclusive GST is applied only on product lines (shipping has 0% GST).
+    const itemNetAmounts = baseItemLines.map((l) => l.netAmount);
+    const totalProductTaxableSum = itemNetAmounts.reduce((s, a) => s + a, 0);
     let lastPositiveIdx = -1;
-    for (let i = allNetAmounts.length - 1; i >= 0; i--) {
-      if (allNetAmounts[i] > 0) {
+    for (let i = itemNetAmounts.length - 1; i >= 0; i--) {
+      if (itemNetAmounts[i] > 0) {
         lastPositiveIdx = i;
         break;
       }
     }
 
     let remainingTax = orderTaxPaise;
-    const allocatedTaxes = allNetAmounts.map((amt, i) => {
-      if (amt <= 0 || totalTaxableSum <= 0) return 0;
+    const allocatedTaxes = itemNetAmounts.map((amt, i) => {
+      if (amt <= 0 || totalProductTaxableSum <= 0) return 0;
       if (i === lastPositiveIdx) {
         const t = remainingTax;
         remainingTax = 0;
         return t;
       }
-      const t = Math.min(remainingTax, Math.round((orderTaxPaise * amt) / totalTaxableSum));
+      const t = Math.min(remainingTax, Math.round((orderTaxPaise * amt) / totalProductTaxableSum));
       remainingTax -= t;
       return t;
     });
@@ -318,12 +316,7 @@ export function calculateOrderGstBreakdown(order, sellerOverrides = {}) {
     });
 
     if (shippingAmount > 0) {
-      const shippingTax = buildExclusiveGstLine(
-        netShipping,
-        allocatedTaxes[baseItemLines.length],
-        seller.defaultGstRate,
-        isIntraState
-      );
+      const shippingTax = buildExclusiveGstLine(netShipping, 0, 0, isIntraState);
       shippingLine = {
         index: itemLines.length + 1,
         productName: "Shipping & Handling Charges",

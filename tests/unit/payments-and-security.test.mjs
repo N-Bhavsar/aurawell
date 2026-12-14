@@ -63,18 +63,25 @@ describe("server-side pricing", () => {
     assert.deepEqual(totals, { subtotal: 169700, discountAmount: 0, shippingAmount: 0, taxAmount: 8485, totalAmount: 178185 });
   });
 
-  test("adds shipping below the free-shipping threshold and 5% GST on taxable bill", () => {
+  test("adds shipping below the free-shipping threshold and 5% GST on product amount only", () => {
     assert.equal(FREE_SHIPPING_THRESHOLD, 69900);
     assert.equal(SHIPPING_FEE, 9900);
     assert.equal(calculateShipping(FREE_SHIPPING_THRESHOLD - 1), SHIPPING_FEE);
     assert.equal(calculateShipping(FREE_SHIPPING_THRESHOLD), 0);
     assert.equal(calculateShipping(0), 0);
-    assert.equal(calculateGst(30000 + SHIPPING_FEE), 1995);
-    assert.equal(calculateTotals([{ unitPrice: 30000, quantity: 1 }]).totalAmount, 30000 + SHIPPING_FEE + 1995);
+    assert.equal(calculateGst(30000), 1500);
+    // 30000 product + 9900 shipping + 1500 GST (5% of 30000) = 41400
+    assert.deepEqual(calculateTotals([{ unitPrice: 30000, quantity: 1 }]), {
+      subtotal: 30000,
+      discountAmount: 0,
+      shippingAmount: 9900,
+      taxAmount: 1500,
+      totalAmount: 41400,
+    });
   });
 
-  test("applies percentage coupon discount off the total bill before 5% GST", () => {
-    // Subtotal 69900 -> free shipping (0) -> 10% off 69900 = 6990 -> taxable 62910 -> 5% GST = 3146 -> total 66056
+  test("applies percentage coupon discount and computes 5% GST on discounted product amount only", () => {
+    // Subtotal 69900 -> free shipping (0) -> 10% off 69900 = 6990 -> product taxable 62910 -> 5% GST = 3146 -> total 66056
     const freeShip = calculateTotals([{ unitPrice: 69900, quantity: 1 }], { discountPercent: 10 });
     assert.deepEqual(freeShip, {
       subtotal: 69900,
@@ -84,14 +91,14 @@ describe("server-side pricing", () => {
       totalAmount: 66056,
     });
 
-    // Subtotal 49900 + shipping 9900 = 59800 -> 10% off 59800 = 5980 -> taxable 53820 -> 5% GST = 2691 -> total 56511
+    // Subtotal 49900 + shipping 9900 = 59800 -> 10% off 59800 = 5980 -> product taxable (49900 - 5980) = 43920 -> 5% GST = 2196 -> total 56016
     const withShip = calculateTotals([{ unitPrice: 49900, quantity: 1 }], { discountPercent: 10 });
     assert.deepEqual(withShip, {
       subtotal: 49900,
       discountAmount: 5980,
       shippingAmount: 9900,
-      taxAmount: 2691,
-      totalAmount: 56511,
+      taxAmount: 2196,
+      totalAmount: 56016,
     });
 
     assert.equal(calculateCouponDiscount(0, { discountPercent: 10 }), 0);

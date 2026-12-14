@@ -425,7 +425,7 @@ async function createProduct(overrides = {}) {
 async function createPendingOrder(product, quantity) {
   const subtotal = product.price * quantity;
   const shipping = subtotal >= 69900 ? 0 : 9900;
-  const tax = Math.round(((subtotal + shipping) * 5) / 100);
+  const tax = Math.round((subtotal * 5) / 100);
   const order = await prisma.order.create({
     data: {
       orderNumber: `AW${RUN.toUpperCase()}${crypto.randomBytes(3).toString("hex").toUpperCase()}`.replace(/[^0-9A-Z]/g, "A").slice(0, 20),

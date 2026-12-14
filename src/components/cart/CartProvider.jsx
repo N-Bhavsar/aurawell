@@ -114,9 +114,10 @@ export default function CartProvider({ children }) {
     const shippingPaise = calculateShipping(subtotalPaise);
     const meetsMinOrder = coupon && subtotalPaise >= (coupon.minOrderAmount || 0);
     const discountPaise = meetsMinOrder ? calculateCouponDiscount(subtotalPaise + shippingPaise, coupon) : 0;
-    const taxablePaise = Math.max(0, subtotalPaise + shippingPaise - discountPaise);
+    const productDiscountPaise = Math.min(discountPaise, subtotalPaise);
+    const taxablePaise = Math.max(0, subtotalPaise - productDiscountPaise);
     const taxPaise = calculateGst(taxablePaise);
-    const totalPaise = taxablePaise + taxPaise;
+    const totalPaise = subtotalPaise + shippingPaise - discountPaise + taxPaise;
     return {
       items,
       ready,

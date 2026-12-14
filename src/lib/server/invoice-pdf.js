@@ -259,7 +259,7 @@ function drawGstSummaryAndFooter(doc, gst, startY, { compact = false } = {}) {
     .text(
       gst.isGstInclusive
         ? "Note: All product and shipping prices are inclusive of applicable GST."
-        : `Note: Applicable GST (${gst.seller.defaultGstRate}%) is added to the taxable value.`,
+        : `Note: Applicable GST (${gst.seller.defaultGstRate}%) is added on product value (after discount).`,
       PAGE.margin,
       y + 38,
       { width: leftW }

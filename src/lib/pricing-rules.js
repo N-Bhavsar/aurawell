@@ -24,7 +24,8 @@ export function calculateCouponDiscount(billBeforeDiscount, coupon) {
 }
 
 /**
- * Calculates GST in paise on the taxable bill (subtotal + shipping - discount).
+ * Calculates GST in paise on the taxable product amount (subtotal - product discount).
+ * Shipping charges are excluded from GST.
  * @param {number} taxableAmount
  * @param {number} [ratePercent]
  */
@@ -35,7 +36,7 @@ export function calculateGst(taxableAmount, ratePercent = GST_RATE_PERCENT) {
 
 /**
  * Calculates order totals from server-trusted unit prices.
- * 5% GST is added on top of (subtotal + shippingAmount - discountAmount).
+ * 5% GST is added on the product amount (after product discount), not on shipping.
  * @param {{ unitPrice: number, quantity: number }[]} lines
  * @param {{ discountPercent?: number } | null} [coupon]
  */
@@ -44,9 +45,10 @@ export function calculateTotals(lines, coupon = null) {
   const shippingAmount = calculateShipping(subtotal);
   const billBeforeDiscount = subtotal + shippingAmount;
   const discountAmount = calculateCouponDiscount(billBeforeDiscount, coupon);
-  const taxableAmount = Math.max(0, billBeforeDiscount - discountAmount);
+  const productDiscount = Math.min(discountAmount, subtotal);
+  const taxableAmount = Math.max(0, subtotal - productDiscount);
   const taxAmount = calculateGst(taxableAmount);
-  const totalAmount = taxableAmount + taxAmount;
+  const totalAmount = billBeforeDiscount - discountAmount + taxAmount;
   return { subtotal, discountAmount, shippingAmount, taxAmount, totalAmount };
 }
 
