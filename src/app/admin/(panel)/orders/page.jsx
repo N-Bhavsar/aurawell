@@ -21,14 +21,29 @@ export default async function AdminOrdersPage({ searchParams }) {
 
   return (
     <>
-      <AdminPageHeader title="Orders" description={`${total} order${total === 1 ? "" : "s"}`} />
+      <AdminPageHeader
+        title="Orders"
+        description={
+          filters.affiliate
+            ? `${total} order${total === 1 ? "" : "s"} from affiliate "${filters.affiliate}"`
+            : `${total} order${total === 1 ? "" : "s"}`
+        }
+        action={
+          filters.affiliate ? (
+            <Link href={`${base}/orders`} className={adminButton.outline}>
+              Clear affiliate filter
+            </Link>
+          ) : null
+        }
+      />
 
       <Card className="mb-6">
         <form className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]" role="search">
+          {filters.affiliate && <input type="hidden" name="affiliate" value={filters.affiliate} />}
           <label className="relative">
             <span className="sr-only">Search orders</span>
             <Search className="absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input name="q" defaultValue={filters.q ?? ""} placeholder="Order number, name or email" maxLength={100} className={`${inputClass} pl-11`} />
+            <input name="q" defaultValue={filters.q ?? ""} placeholder="Order number, name, email or affiliate" maxLength={100} className={`${inputClass} pl-11`} />
           </label>
           <select name="payment" defaultValue={filters.payment ?? ""} aria-label="Payment status" className={inputClass}>
             <option value="">All payments</option>
@@ -64,7 +79,21 @@ export default async function AdminOrdersPage({ searchParams }) {
                   <tr key={o.id} className="border-t border-line first:border-0 hover:bg-ivory">
                     <td className="px-5 py-3">
                       <Link href={`${base}/orders/${o.id}`} className="font-medium text-forest hover:underline">{o.orderNumber}</Link>
-                      <p className="text-xs text-muted">{o._count.items} item{o._count.items === 1 ? "" : "s"}</p>
+                      <p className="text-xs text-muted">
+                        {o._count.items} item{o._count.items === 1 ? "" : "s"}
+                        {o.affiliateCode && (
+                          <>
+                            {" · "}
+                            {o.affiliateLinkId ? (
+                              <Link href={`${base}/affiliates/${o.affiliateLinkId}`} className="font-mono text-forest hover:underline">
+                                ref:{o.affiliateCode}
+                              </Link>
+                            ) : (
+                              <span className="font-mono">ref:{o.affiliateCode}</span>
+                            )}
+                          </>
+                        )}
+                      </p>
                     </td>
                     <td className="px-3 py-3">
                       <p>{o.customerName}</p>

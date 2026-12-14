@@ -9,6 +9,7 @@ import OrderSummary from "@/components/cart/OrderSummary";
 import FormField from "@/components/ui/FormField";
 import Button from "@/components/ui/Button";
 import { apiFetch } from "@/lib/api-client";
+import { AFFILIATE_STORAGE_KEY } from "@/lib/affiliates";
 import { INDIAN_STATES } from "@/lib/constants";
 import { formatPaise } from "@/lib/pricing-rules";
 import { cn, formatPrice } from "@/lib/utils";
@@ -189,6 +190,14 @@ export default function CheckoutFlow() {
       const loaded = await loadRazorpay();
       if (!loaded) throw new Error("We couldn't load the payment window. Please check your connection and try again.");
 
+      let storedAffiliateCode;
+      try {
+        const savedAff = JSON.parse(localStorage.getItem(AFFILIATE_STORAGE_KEY) || "null");
+        if (savedAff && typeof savedAff.code === "string" && (!savedAff.expiresAt || savedAff.expiresAt > Date.now())) {
+          storedAffiliateCode = savedAff.code;
+        }
+      } catch {}
+
       const order = await apiFetch("/api/orders/create", {
         method: "POST",
         body: {
@@ -196,6 +205,7 @@ export default function CheckoutFlow() {
           items: cartLines(items),
           checkoutKey: checkoutKey.current,
           ...(quote?.coupon?.code ? { couponCode: quote.coupon.code } : {}),
+          ...(storedAffiliateCode ? { affiliateCode: storedAffiliateCode } : {}),
         },
       });
 

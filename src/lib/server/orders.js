@@ -5,6 +5,7 @@ import { HttpError } from "./http.js";
 import { getRazorpay } from "./razorpay.js";
 import { calculateTotals, CURRENCY } from "../pricing-rules.js";
 import { validateCouponForSubtotal } from "./coupons.js";
+import { findActiveAffiliateByCode } from "./affiliates.js";
 import { sendOrderEmails } from "./email.js";
 import { logger } from "./logger.js";
 
@@ -84,7 +85,7 @@ function publicCheckoutPayload(order) {
  * Creates (or, for a repeated request with the same checkoutKey, returns) a PENDING order
  * and its Razorpay order. Stock is validated here but only deducted after payment succeeds.
  */
-export async function createCheckout({ customer, items, checkoutKey, couponCode }) {
+export async function createCheckout({ customer, items, checkoutKey, couponCode, affiliateCode }) {
   const existing = await prisma.order.findUnique({ where: { checkoutKey } });
   if (existing) {
     // A repeated or retried checkout reuses the same Razorpay order while it is still payable.
@@ -96,6 +97,7 @@ export async function createCheckout({ customer, items, checkoutKey, couponCode 
   const lines = await priceCart(items);
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
   const coupon = couponCode ? await validateCouponForSubtotal(couponCode, subtotal) : null;
+  const affiliate = affiliateCode ? await findActiveAffiliateByCode(affiliateCode) : null;
   const totals = calculateTotals(lines, coupon);
   if (totals.totalAmount < 100) throw new HttpError(400, "Order total is too low");
 
@@ -115,6 +117,8 @@ export async function createCheckout({ customer, items, checkoutKey, couponCode 
       ...totals,
       couponId: coupon?.id ?? null,
       couponCode: coupon?.code ?? null,
+      affiliateLinkId: affiliate?.id ?? null,
+      affiliateCode: affiliate?.code ?? null,
       currency: CURRENCY,
       items: { create: lines },
     },

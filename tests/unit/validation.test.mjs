@@ -1,6 +1,10 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
+  affiliateCodeSchema,
+  affiliateLinkSchema,
+  affiliateLinkStatusSchema,
+  affiliateTrackSchema,
   canTransitionOrder,
   checkoutSchema,
   couponCodeSchema,
@@ -256,5 +260,41 @@ describe("coupon validation", () => {
     assert.equal(checkoutSchema.parse(checkout({ couponCode: "save10" })).couponCode, "SAVE10");
     assert.equal(checkoutSchema.parse(checkout({ couponCode: "" })).couponCode, undefined);
     assert.equal(checkoutSchema.safeParse(checkout({ couponCode: "bad code!" })).success, false);
+  });
+});
+
+describe("affiliate validation", () => {
+  test("normalizes valid affiliate codes and rejects invalid ones", () => {
+    assert.equal(affiliateCodeSchema.parse(" Priya-Fit_2026 "), "priya-fit_2026");
+    assert.equal(affiliateCodeSchema.safeParse("a").success, false);
+    assert.equal(affiliateCodeSchema.safeParse("-bad").success, false);
+    assert.equal(affiliateCodeSchema.safeParse("bad code").success, false);
+    assert.equal(affiliateCodeSchema.safeParse("<script>").success, false);
+  });
+
+  test("validates admin affiliateLinkSchema and destinationPath", () => {
+    const parsed = affiliateLinkSchema.parse({
+      name: "Priya Instagram",
+      code: "Priya-IG",
+      destinationPath: "/shop/gut-comfort-gummy",
+      notes: "Creator bio link",
+      isActive: true,
+    });
+    assert.equal(parsed.code, "priya-ig");
+    assert.equal(parsed.destinationPath, "/shop/gut-comfort-gummy");
+    assert.equal(parsed.notes, "Creator bio link");
+
+    assert.equal(affiliateLinkSchema.parse({ name: "Home", code: "home-ref" }).destinationPath, "/");
+    assert.equal(affiliateLinkSchema.safeParse({ name: "Evil", code: "evil", destinationPath: "//evil.com" }).success, false);
+    assert.equal(affiliateLinkSchema.safeParse({ name: "Evil", code: "evil", destinationPath: "https://evil.com" }).success, false);
+    assert.equal(affiliateLinkSchema.safeParse({ name: "Test", code: "test", extra: 1 }).success, false);
+    assert.equal(affiliateLinkStatusSchema.parse({ isActive: false }).isActive, false);
+    assert.equal(affiliateTrackSchema.parse({ code: " IG_BIO " }).code, "ig_bio");
+  });
+
+  test("checkoutSchema accepts optional affiliateCode", () => {
+    assert.equal(checkoutSchema.parse(checkout({ affiliateCode: "Priya-IG" })).affiliateCode, "priya-ig");
+    assert.equal(checkoutSchema.parse(checkout({ affiliateCode: "" })).affiliateCode, undefined);
+    assert.equal(checkoutSchema.safeParse(checkout({ affiliateCode: "bad code!" })).success, false);
   });
 });

@@ -131,6 +131,17 @@ export default async function AdminOrderPage({ params }) {
               <Row label="Razorpay payment">{order.razorpayPaymentId ?? "—"}</Row>
               <Row label="Stock deducted">{order.stockDeducted ? "Yes" : "No"}</Row>
               <Row label="Emails"><StatusBadge status={order.emailStatus} /></Row>
+              {order.affiliateCode && (
+                <Row label="Affiliate link">
+                  {order.affiliateLink ? (
+                    <Link href={`${base}/affiliates/${order.affiliateLink.id}`} className="font-medium text-forest hover:underline">
+                      {order.affiliateLink.name} ({order.affiliateCode})
+                    </Link>
+                  ) : (
+                    <span className="font-mono">{order.affiliateCode}</span>
+                  )}
+                </Row>
+              )}
             </dl>
           </Card>
 

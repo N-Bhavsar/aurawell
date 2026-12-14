@@ -64,6 +64,24 @@ export const optionalCouponCodeSchema = z
   .union([couponCodeSchema, z.literal("").transform(() => undefined), z.null().transform(() => undefined)])
   .optional();
 
+export const affiliateCodeSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(2, "Use at least 2 characters")
+  .max(40, "Max 40 characters")
+  .regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/, "Use lowercase letters, numbers, hyphens or underscores");
+
+export const optionalAffiliateCodeSchema = z
+  .union([affiliateCodeSchema, z.literal("").transform(() => undefined), z.null().transform(() => undefined)])
+  .optional();
+
+export const affiliateDestinationPathSchema = z
+  .union([z.literal("").transform(() => "/"), z.null().transform(() => "/"), z.string().trim().max(200)])
+  .optional()
+  .transform((v) => v || "/")
+  .refine((v) => /^\/(?:[^\s<>\\]*)$/.test(v) && !v.startsWith("//"), "Enter a valid store path starting with /");
+
 export const checkoutSchema = z
   .object({
     customer: customerSchema,
@@ -74,6 +92,7 @@ export const checkoutSchema = z
       .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, "Duplicate products in cart"),
     checkoutKey: z.string().uuid(),
     couponCode: optionalCouponCodeSchema,
+    affiliateCode: optionalAffiliateCodeSchema,
   })
   .strict();
 
@@ -256,6 +275,28 @@ export const couponSchema = z
 export const couponStatusSchema = z
   .object({
     isActive: z.boolean(),
+  })
+  .strict();
+
+export const affiliateLinkSchema = z
+  .object({
+    name: safeText(2, 80),
+    code: affiliateCodeSchema,
+    destinationPath: affiliateDestinationPathSchema,
+    notes: z.union([safeText(0, 300), z.null()]).optional().transform((v) => v || null),
+    isActive: z.boolean().default(true),
+  })
+  .strict();
+
+export const affiliateLinkStatusSchema = z
+  .object({
+    isActive: z.boolean(),
+  })
+  .strict();
+
+export const affiliateTrackSchema = z
+  .object({
+    code: affiliateCodeSchema,
   })
   .strict();
 

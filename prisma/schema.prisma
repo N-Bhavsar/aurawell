@@ -150,6 +150,10 @@ model Order {
   coupon     Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
   couponCode String? // snapshotted code so order history stays intact if coupon is edited/deleted
 
+  affiliateLinkId String?
+  affiliateLink   AffiliateLink? @relation(fields: [affiliateLinkId], references: [id], onDelete: SetNull)
+  affiliateCode   String? // snapshotted code so order history stays intact if affiliate link is edited/deleted
+
   paymentStatus PaymentStatus @default(PENDING)
   orderStatus   OrderStatus   @default(PENDING)
 
@@ -171,6 +175,7 @@ model Order {
   @@index([paymentStatus])
   @@index([orderStatus])
   @@index([createdAt])
+  @@index([affiliateLinkId])
 }
 
 // Product details are snapshotted so past orders stay accurate if a product changes later.
@@ -246,6 +251,22 @@ model Coupon {
   expiresAt       DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+
+  orders Order[]
+
+  @@index([isActive])
+}
+
+model AffiliateLink {
+  id              String   @id @default(cuid())
+  name            String
+  code            String   @unique // Stored lowercase URL-safe slug, e.g. "priya-fit"
+  destinationPath String   @default("/")
+  notes           String?
+  clicks          Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   orders Order[]
 

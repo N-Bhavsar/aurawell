@@ -10,6 +10,7 @@ const filterSchema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
   payment: z.enum(PAYMENT_STATUSES).optional().catch(undefined),
   status: z.enum(ORDER_STATUSES).optional().catch(undefined),
+  affiliate: z.string().trim().toLowerCase().max(40).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(10000).optional().catch(1),
 });
 
@@ -17,15 +18,17 @@ export function parseOrderFilters(params) {
   return filterSchema.parse(params ?? {});
 }
 
-export async function listAdminOrders({ q, payment, status, page = 1 }) {
+export async function listAdminOrders({ q, payment, status, affiliate, page = 1 }) {
   const where = {
     ...(payment && { paymentStatus: payment }),
     ...(status && { orderStatus: status }),
+    ...(affiliate && { affiliateCode: affiliate }),
     ...(q && {
       OR: [
         { orderNumber: { contains: q, mode: "insensitive" } },
         { customerName: { contains: q, mode: "insensitive" } },
         { customerEmail: { contains: q, mode: "insensitive" } },
+        { affiliateCode: { contains: q, mode: "insensitive" } },
       ],
     }),
   };
@@ -37,7 +40,7 @@ export async function listAdminOrders({ q, payment, status, page = 1 }) {
       take: PAGE_SIZE,
       select: {
         id: true, orderNumber: true, customerName: true, customerEmail: true, totalAmount: true,
-        paymentStatus: true, orderStatus: true, createdAt: true, _count: { select: { items: true } },
+        paymentStatus: true, orderStatus: true, affiliateCode: true, affiliateLinkId: true, createdAt: true, _count: { select: { items: true } },
       },
     }),
     prisma.order.count({ where }),
@@ -49,7 +52,10 @@ export async function listAdminOrders({ q, payment, status, page = 1 }) {
 export async function getAdminOrder(id) {
   const order = await prisma.order.findUnique({
     where: { id },
-    include: { items: true },
+    include: {
+      items: true,
+      affiliateLink: { select: { id: true, name: true, code: true } },
+    },
   });
   if (!order) return null;
   const { razorpaySignature, checkoutKey, ...safe } = order;
